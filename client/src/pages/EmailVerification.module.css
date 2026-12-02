@@ -1,0 +1,121 @@
+/* EduFanar Email Verification Page */
+
+/* Form Layout */
+.edufanar-email-verification-form {
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.edufanar-email-verification-title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--edufanor-ink);
+  text-align: center;
+  margin-bottom: 0.5rem;
+}
+
+.dark .edufanar-email-verification-title {
+  color: #F8FAFC;
+}
+
+.edufanar-email-verification-subtitle {
+  font-size: 0.875rem;
+  color: var(--edufanor-soft);
+  text-align: center;
+  margin-bottom: 2rem;
+  line-height: 1.5;
+}
+
+.dark .edufanar-email-verification-subtitle {
+  color: var(--edufanor-soft);
+}
+
+/* Error/Success Messages */
+.edufanar-email-verification-message {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.edufanar-email-verification-message-error {
+  background: #FEE2E2;
+  color: #DC2626;
+}
+
+.edufanar-email-verification-message-success {
+  background: #D1E7DD;
+  color: #059669;
+}
+
+/* OTP Input Styles */
+.edufanar-otp-input {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid #E5E7EB;
+  border-radius: 10px;
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: #18122B;
+  text-align: center;
+  background: white;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dark .edufanar-otp-input {
+  background: #3f3651;
+  border-color: #52486e;
+  color: #F8FAFC;
+}
+
+.edufanar-otp-input:focus {
+  border-color: var(--edufanor-highlight);
+  box-shadow: 0 0 0 3px rgba(191, 162, 219, 0.15);
+}
+
+.dark .edufanar-otp-input:focus {
+  border-color: var(--edufanor-highlight);
+  box-shadow: 0 0 0 3px rgba(191, 162, 219, 0.2);
+}
+
+/* Resend Button */
+.edufanar-resend-btn {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--edufanor-highlight);
+  background: transparent;
+  border: 1px solid var(--edufanor-highlight);
+  border-radius: 0.75rem;
+  cursor: pointer;
+  margin-top: 1rem;
+  transition: all 0.2s ease;
+}
+
+.dark .edufanar-resend-btn {
+  color: #9F7AAD;
+  border-color: #9F7AAD;
+}
+
+.edufanar-resend-btn:hover {
+  background: var(--edufanor-highlight);
+  color: white;
+}
+
+.dark .edufanar-resend-btn:hover {
+  background: #9F7AAD;
+  color: #18122B;
+}
+
+/* Countdown Text */
+.edufanar-countdown {
+  text-align: center;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  color: var(--edufanor-soft);
+}

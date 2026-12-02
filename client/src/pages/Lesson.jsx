@@ -77,8 +77,14 @@ export default function Lesson() {
       }
     }
 
-    // دمج فيديو يوتيوب مباشرة داخل البلوكات إذا كان متوفراً في الخطوة
-    if (activeStep.videoUrl) {
+    // Only add video block from videoUrl if there's no video block already in activeStep.blocks
+    // This prevents duplicate video rendering when the same video exists in both the
+    // dedicated videoUrl field and the lesson content blocks
+    const videoBlockExists = Array.isArray(activeStep.blocks) && activeStep.blocks.some(
+      block => block.type === 'video' || block.type === 'youtube'
+    );
+    
+    if (activeStep.videoUrl && !videoBlockExists) {
       const embedUrl = getEmbedYouTubeUrl(activeStep.videoUrl);
       if (embedUrl) {
         result.push({ type: 'video', data: { url: embedUrl } });
@@ -291,28 +297,18 @@ export default function Lesson() {
                   </div>
                 </div>
 
-                {/* عرض فيديو يوتيوب مباشرة إن وجد في الخطوة */}
-                {activeStep.videoUrl && (
-                  <div className="aspect-video w-full rounded-2xl overflow-hidden border border-line shadow-md my-4">
-                    <iframe
-                      src={getEmbedYouTubeUrl(activeStep.videoUrl)}
-                      title="Lesson YouTube Video"
-                      className="w-full h-full"
-                      allowFullScreen
-                    />
+                <div className="space-y-3">
+                  <AiLessonTools
+                    lessonId={activeStep?.id || null}
+                    courseTitle={course?.title || ''}
+                    title={activeStep?.title || ''}
+                    content={stepContentText(activeStep, isAr)}
+                    safetyNotes={activeStep?.warning || ''}
+                  />
+
+                  <div className="prose prose-sm max-w-none">
+                    <LessonBlocks blocks={blocks} isAr={isAr} />
                   </div>
-                )}
-
-                <AiLessonTools
-                  lessonId={activeStep?.id || null}
-                  courseTitle={course?.title || ''}
-                  title={activeStep?.title || ''}
-                  content={stepContentText(activeStep, isAr)}
-                  safetyNotes={activeStep?.warning || ''}
-                />
-
-                <div className="prose prose-sm max-w-none">
-                  <LessonBlocks blocks={blocks} isAr={isAr} />
                 </div>
 
                 {!blocks.length && activeStep.content && (

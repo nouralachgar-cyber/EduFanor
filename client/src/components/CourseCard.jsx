@@ -7,9 +7,26 @@ import CourseArt from './CourseArt';
 export default function CourseCard({ course, completed = false }) {
   const { t } = useTranslation();
 
+  const imageStyle = course.image
+    ? { objectFit: 'cover', width: '100%', height: '100%' }
+    : {};
+
   return (
     <article className="card group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
-      <CourseArt category={course.category} completed={completed} />
+      <div
+        className={`h-48 sm:h-56 relative overflow-hidden rounded-t-lg bg-surface-2 ${course.image ? '' : 'border-b-2 border-line'}`}
+      >
+        {course.image ? (
+          <img
+            src={course.image}
+            alt={t(`admin.courses.${course.category}`)}
+            className="h-full w-full object-cover transition-opacity duration-300 ease-out hover:opacity-90"
+            loading="lazy"
+            onError={e => { e.target.style.display = 'none'; }}
+          />
+        ) : null}
+        <CourseArt category={course.category} completed={completed} />
+      </div>
 
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-center justify-between gap-2">

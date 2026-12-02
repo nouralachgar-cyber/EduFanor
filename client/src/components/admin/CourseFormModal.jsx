@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image as ImageIcon, Loader2, Upload } from '../../components/icons';
 import { adminApi } from '../../lib/admin';
+import { API_BASE } from '../../lib/api';
 import { Field, Modal, SectionLabel } from './ui';
 
 const CATEGORIES = ['cpr', 'bleeding', 'choking', 'burns', 'general'];
@@ -38,6 +39,8 @@ export default function CourseFormModal({ open, course, onClose, onSaved }) {
   const [loadingCourse, setLoadingCourse] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
   const [error, setError] = useState('');
+  const [previewImage, setPreviewImage] = useState(null);
+  const [urlError, setUrlError] = useState(null);
   const fileRef = useRef(null);
 
   useEffect(() => {
@@ -98,6 +101,20 @@ export default function CourseFormModal({ open, course, onClose, onSaved }) {
   const update = (patch) =>
     setForm((previous) => ({ ...previous, ...(typeof patch === 'function' ? patch(previous) : patch) }));
 
+  const isValidImageUrl = (url) => {
+    if (!url || typeof url !== 'string') return false;
+    const trimmed = url.trim();
+    if (trimmed === '') return false;
+    // Accept relative paths (e.g., /uploads/filename) and absolute URLs
+    if (trimmed.startsWith('/')) return true;
+    try {
+      new URL(trimmed);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const handleFile = async (file) => {
     if (!file) return;
     if (file.size > MAX_FILE_BYTES) {
@@ -120,7 +137,6 @@ export default function CourseFormModal({ open, course, onClose, onSaved }) {
       setError(err.message || t('admin.courseEditor.imageUploadFailed'));
     } finally {
       setImageBusy(false);
-      if (fileRef.current) fileRef.current.value = '';
     }
   };
 
@@ -130,7 +146,8 @@ export default function CourseFormModal({ open, course, onClose, onSaved }) {
       setError(t('admin.courseEditor.validationBilingual'));
       return;
     }
-    if (!form.image.trim()) {
+    const displayImage = previewImage || form.image;
+    if (!displayImage.trim() || !isValidImageUrl(displayImage)) {
       setError(t('admin.courseEditor.validationImage'));
       return;
     }
@@ -144,7 +161,7 @@ export default function CourseFormModal({ open, course, onClose, onSaved }) {
         category: form.category,
         difficulty: form.difficulty,
         estimatedMinutes: Number(form.estimatedMinutes) || 15,
-        image: form.image.trim(),
+        image: displayImage.trim(),
         published: Boolean(form.published),
       };
       const saved = course
@@ -281,9 +298,20 @@ export default function CourseFormModal({ open, course, onClose, onSaved }) {
 
           <div className="rounded-xl border border-line bg-surface-muted/50 p-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="h-20 w-32 shrink-0 overflow-hidden rounded-lg border border-line bg-card">
-                {form.image ? (
-                  <img src={form.image} alt="" className="h-full w-full object-cover" />
+<div className="h-20 w-32 shrink-0 overflow-hidden rounded-lg border border-line bg-card">
+                {previewImage ? (
+                  <img
+                    src={previewImage}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    onError={e => { e.target.style.display = 'none'; }}
+                  />
+                ) : form.image ? (
+                  <img
+                    src={form.image}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <span className="flex h-full items-center justify-center text-ink-muted">
                     <ImageIcon className="h-5 w-5" />
@@ -294,11 +322,48 @@ export default function CourseFormModal({ open, course, onClose, onSaved }) {
                 <Field label={t('admin.courseEditor.imageUrl')}>
                   <input
                     value={form.image}
-                    onChange={(event) => update((previous) => ({ image: event.target.value }))}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (!isValidImageUrl(value)) {
+                        setError(t('admin.courseEditor.validationImage'));
+                        setUrlError(null);
+                        setPreviewImage(null);
+                        return;
+                      }
+                      setError('');
+                      setUrlError(null);
+                      setPreviewImage(null);
+                      // Call backend to resolve the image URL and get preview
+                      fetch(`${API_BASE}/admin/resolve-image-url`, {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ url: value }),
+                        credentials: 'include',
+                      })
+                        .then((resp) => resp.json())
+                        .then((result) => {
+                          if (result?.imageUrl) {
+                            setPreviewImage(result.imageUrl);
+                          } else if (result?.error) {
+                            setUrlError(result.error);
+                          } else {
+                            setUrlError(t('admin.courseEditor.validationImage'));
+                          }
+                        })
+                        .catch((err) => {
+                          setUrlError(err.message || t('admin.courseEditor.imageUploadFailed'));
+                          setPreviewImage(null);
+                        });
+                    }}
                     className="input h-9 text-xs"
                     dir="ltr"
                     placeholder={t('admin.courseEditor.imagePlaceholder')}
                   />
+                  {urlError && (
+                    <p className="text-xs text-negative-ink mt-1">{urlError}</p>
+                  )}
                 </Field>
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="btn-secondary inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[10px]">

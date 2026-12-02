@@ -43,8 +43,8 @@ export function Globe3D({
 
     // 3. بناء مجسم الكرة الأرضية (ThreeGlobe)
     const globe = new ThreeGlobe()
-      .globeImageUrl("//unpkg.com/three-globe/example/img/earth-blue-marble.jpg")
-      .bumpImageUrl("//unpkg.com/three-globe/example/img/earth-topology.png")
+      .globeImageUrl("/globe/earth-blue-marble.jpg")
+      .bumpImageUrl("/globe/earth-topology.png")
       .htmlElementsData(markers)
       .htmlElement((d) => {
         const el = document.createElement("div");

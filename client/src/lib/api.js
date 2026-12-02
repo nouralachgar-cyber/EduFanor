@@ -1,16 +1,39 @@
 const configuredApiBase =
-      import.meta.env.vite_api_url?.trim() || import.meta.env.VITE_API_URL?.trim();
+  import.meta.env.vite_api_url?.trim() || import.meta.env.VITE_API_URL?.trim();
 const isDev = import.meta.env.DEV;
+
+// The local backend listens on port 5000. Deriving the host from the page keeps
+// both localhost and 127.0.0.1 (and LAN access) working during development.
+const DEV_API_BASE = `${window.location.protocol}//${window.location.hostname}:5000/api`;
+const PRODUCTION_API_BASE = 'https://edu-fanor.vercel.app/api';
+
+const isLocalApiUrl = (value) => {
+  try {
+    const { hostname } = new URL(value);
+    return ['localhost', '127.0.0.1', '::1', '0.0.0.0'].includes(hostname);
+  } catch {
+    return false;
+  }
+};
 
 // Normalize API base URL: remove ALL trailing slashes, then append /api.
 // Also strip trailing /api if present to prevent /api/api. Supports both
 // vite_api_url and VITE_API_URL environment variables.
-const API_BASE = isDev || !configuredApiBase
-  ? `${window.location.protocol}//${window.location.hostname}:5000/api`
-  : configuredApiBase
-      .replace(/\/+$/, '')    // Remove ALL trailing slashes
-      .replace(/\/api$/, '')  // Remove trailing /api to prevent /api/api
-      + '/api';
+const normalizeApiBase = (value) =>
+  `${value.trim().replace(/\/+$/, '').replace(/\/api$/, '')}/api`;
+
+const API_BASE = (() => {
+  if (isDev) {
+    return configuredApiBase ? normalizeApiBase(configuredApiBase) : DEV_API_BASE;
+  }
+
+  // Production must never point at localhost, even if it is misconfigured.
+  if (configuredApiBase && !isLocalApiUrl(configuredApiBase)) {
+    return normalizeApiBase(configuredApiBase);
+  }
+
+  return PRODUCTION_API_BASE;
+})();
 
 export function resolveAssetUrl(url) {
   if (typeof url !== 'string' || !url.startsWith('/uploads/')) return url || '';

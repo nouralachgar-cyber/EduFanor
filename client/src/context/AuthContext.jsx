@@ -156,6 +156,26 @@ export const AuthProvider = ({ children }) => {
         method: 'POST',
         body: { name, email: cleanEmail, password },
       });
+
+      // Handle pending registration response (OTP verification needed)
+      if (data.code === 'PENDING_REGISTRATION') {
+        // Store pending registration info and navigate to verification page
+        const pendingUser = {
+          name: name || 'New student',
+          email: cleanEmail,
+          pending: true,
+          pendingUserId: data.pendingUserId,
+        };
+        setStoredUser(pendingUser, true);
+        return { success: true, pending: true, data: data };
+      }
+
+      // Handle service unavailable
+      if (data.code === 'SERVICE_UNAVAILABLE') {
+        return { success: false, message: data.message };
+      }
+
+      // Original successful registration response
       persistSession(data, data.token, true);
       return { success: true, user: data };
     } catch (error) {

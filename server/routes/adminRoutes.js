@@ -7,6 +7,8 @@ router.use(protect, adminOnly);
 
 router.post('/uploads', admin.uploadLessonAsset);
 
+router.post('/resolve-image-url', admin.resolveImageUrl);
+
 router.get('/overview', admin.overview);
 
 router.get('/students', admin.listStudents);

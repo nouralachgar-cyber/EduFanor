@@ -1217,6 +1217,31 @@ const uploadLessonAsset = async (req, res) => {
       return res.status(400).json({ message: 'Files must be 8 MB or smaller.' });
     }
 
+    const blobToken = String(process.env.BLOB_READ_TOKEN || '');
+    if (blobToken) {
+      const filename = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${extension}`;
+      const blobUrl = `https://blob.vercel-storage.com/${filename}`;
+      const putResponse = await fetch(blobUrl, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${blobToken}`,
+          'x-vercel-blob-name': filename,
+        },
+        body: buffer,
+      });
+      if (!putResponse.ok) {
+        const errorText = await putResponse.text();
+        return res.status(500).json({ message: `Unable to upload file to Blob Storage: ${errorText}` });
+      }
+      const blobResult = await putResponse.json();
+      return res.status(201).json({
+        url: blobResult.url || blobUrl,
+        name: String(req.body?.name || filename).slice(0, 180),
+        size: buffer.length,
+        mime,
+      });
+    }
+
     await fs.promises.mkdir(UPLOAD_DIR, { recursive: true });
     const filename = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${extension}`;
     await fs.promises.writeFile(path.join(UPLOAD_DIR, filename), buffer);
@@ -1229,6 +1254,136 @@ const uploadLessonAsset = async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({ message: 'Unable to upload file: ' + error.message });
+  }
+};
+
+const resolveImageUrl = async (req, res) => {
+  try {
+    const { url } = req.body || {};
+    if (!url || typeof url !== 'string') {
+      return res.status(400).json({ error: 'URL is required' });
+    }
+    const trimmedUrl = url.trim();
+    if (trimmedUrl === '') {
+      return res.status(400).json({ error: 'URL is required' });
+    }
+
+    // SSRF protection: only allow public HTTP/HTTPS destinations
+    try {
+      const parsed = new URL(trimmedUrl);
+      // Block localhost and private IP ranges
+      if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '::1') {
+        return res.status(400).json({ error: 'Localhost addresses are not allowed' });
+      }
+      // Block private IP ranges (10.x, 172.16-31.x, 192.168.x, 169.254.x)
+      const hostnameParts = parsed.hostname.split('.');
+      if (hostnameParts.length >= 2) {
+        const firstOctet = parseInt(hostnameParts[0], 10);
+        const secondOctet = parseInt(hostnameParts[1], 10);
+        if (firstOctet === 10) {
+          return res.status(400).json({ error: 'Private network addresses are not allowed' });
+        }
+        if (firstOctet === 172 && secondOctet >= 16 && secondOctet <= 31) {
+          return res.status(400).json({ error: 'Private network addresses are not allowed' });
+        }
+        if (firstOctet === 192 && secondOctet === 168) {
+          return res.status(400).json({ error: 'Private network addresses are not allowed' });
+        }
+        if (firstOctet === 169 && secondOctet === 254) {
+          return res.status(400).json({ error: 'Link-local addresses are not allowed' });
+        }
+      }
+      // Block non-public protocols
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return res.status(400).json({ error: 'Only HTTP/HTTPS URLs are allowed' });
+      }
+    } catch (parseError) {
+      return res.status(400).json({ error: 'Invalid URL format' });
+    }
+
+    // Fetch the URL with timeout and size limits
+    const abortController = new AbortController();
+    const timeoutId = setTimeout(() => abortController.abort(), 10000); // 10 second timeout
+
+    let response;
+    try {
+      response = await fetch(trimmedUrl, {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'EduFanor/1.0',
+        },
+        signal: abortController.signal,
+      });
+    } catch (fetchError) {
+      clearTimeout(timeoutId);
+      return res.status(400).json({ error: 'Unable to fetch the URL. It may be blocked or unreachable.' });
+    }
+    clearTimeout(timeoutId);
+
+    // Check for successful response
+    if (!response.ok) {
+      return res.status(400).json({ error: 'Unable to fetch the URL. Server returned status ' + response.status });
+    }
+
+    // Check response size limit (max 10MB for metadata fetch)
+    const contentLength = response.headers.get('content-length');
+    if (contentLength && parseInt(contentLength, 10) > 10 * 1024 * 1024) {
+      return res.status(400).json({ error: 'URL response is too large' });
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    const headers = response.headers;
+
+    // If it's a direct image URL, validate Content-Type
+    if (contentType.startsWith('image/')) {
+      const extension = contentType.split('/')[1];
+      const validExtensions = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+      if (!validExtensions.includes(extension)) {
+        return res.status(400).json({ error: 'Unsupported image format' });
+      }
+      // Return the direct image URL
+      return res.status(200).json({ imageUrl: trimmedUrl });
+    }
+
+    // If it's not a direct image, try to parse as HTML and extract og:image or twitter:image
+    let html;
+    try {
+      html = await response.text();
+    } catch {
+      clearTimeout(timeoutId);
+      return res.status(400).json({ error: 'Unable to read response as text' });
+    }
+
+    // Simple HTML parsing to find og:image or twitter:image
+    // Look for: <meta property="og:image" content="URL"> or <meta name="twitter:image" content="URL">
+    const ogImageMatch = html.match(/<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i);
+    const twitterImageMatch = html.match(/<meta[^>]*name=["']twitter:image["'][^>]*content=["']([^"']+)["']/i);
+
+    let imageUrl = null;
+    if (ogImageMatch && ogImageMatch[1]) {
+      imageUrl = ogImageMatch[1];
+    } else if (twitterImageMatch && twitterImageMatch[1]) {
+      imageUrl = twitterImageMatch[1];
+    }
+
+    if (!imageUrl) {
+      return res.status(400).json({ error: 'No image found in the webpage. No og:image or twitter:image metadata found.' });
+    }
+
+    // Resolve relative URLs against the source URL
+    try {
+      const resolvedUrl = new URL(imageUrl, trimmedUrl).toString();
+      // Validate the resolved URL is still HTTP/HTTPS
+      const resolvedParsed = new URL(resolvedUrl);
+      if (resolvedParsed.protocol !== 'http:' && resolvedParsed.protocol !== 'https:') {
+        return res.status(400).json({ error: 'Resolved URL uses an unsupported protocol' });
+      }
+      return res.status(200).json({ imageUrl: resolvedUrl });
+    } catch (resolveError) {
+      return res.status(400).json({ error: 'Unable to resolve the image URL' });
+    }
+  } catch (error) {
+    return res.status(500).json({ error: 'Internal server error: ' + error.message });
   }
 };
 
@@ -1259,4 +1414,5 @@ module.exports = {
   updateProfile,
   updatePassword,
   uploadLessonAsset,
+  resolveImageUrl,
 };

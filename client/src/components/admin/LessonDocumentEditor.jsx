@@ -66,6 +66,7 @@ export default function LessonDocumentEditor({ blocks, onChange, language, onLan
   const pendingInsertionRef = useRef(null);
   const focusAfterRenderRef = useRef(null);
   const replaceMediaRef = useRef(null);
+  const imageInsertionRef = useRef({ index: null, blockId: null, start: 0, end: 0 });
   const [activeBlockId, setActiveBlockId] = useState(null);
   const [insertMenuAt, setInsertMenuAt] = useState(null);
   const [videoPanelOpen, setVideoPanelOpen] = useState(false);
@@ -178,6 +179,15 @@ export default function LessonDocumentEditor({ blocks, onChange, language, onLan
     const pending = pendingInsertionRef.current;
     pendingInsertionRef.current = null;
     if (pending) insertionRef.current = { ...pending };
+    
+    // Prioritize the explicitly saved insertion point (from imageInsertionRef)
+    // if it has a valid blockId that differs from what we just set
+    if (imageInsertionRef.current) {
+      const saved = imageInsertionRef.current;
+      if (!insertionRef.current || !insertionRef.current.blockId || insertionRef.current.blockId !== saved.blockId) {
+        insertionRef.current = { ...saved };
+      }
+    }
   };
 
   const resetMediaInput = (kind) => {
@@ -204,7 +214,14 @@ export default function LessonDocumentEditor({ blocks, onChange, language, onLan
 
   const openImagePicker = (index = null, replaceId = null) => {
     replaceMediaRef.current = replaceId;
-    pendingInsertionRef.current = replaceId ? null : captureInsertion(index);
+    // Save the explicit insertion point before opening the file picker
+    const active = typeof document === 'undefined' ? null : document.activeElement;
+    const blockId = active?.dataset?.editableId;
+    const block = blocksRef.current.find((b) => b.id === blockId);
+    const blockIndex = block ? blocksRef.current.indexOf(block) : -1;
+    const offset = block ? (active?.selectionStart ?? 0) : 0;
+    imageInsertionRef.current = { index: blockIndex, blockId: blockId || null, start: offset, end: offset };
+    pendingInsertionRef.current = captureInsertion(index);
     imageInputRef.current?.click();
   };
 
@@ -216,7 +233,7 @@ export default function LessonDocumentEditor({ blocks, onChange, language, onLan
     setError('');
   };
 
-  const handleUpload = async (file, kind) => {
+const handleUpload = async (file, kind) => {
     if (!file) return;
     const allowedTypes = kind === 'image' ? IMAGE_TYPES : VIDEO_TYPES;
     if (!allowedTypes.split(',').includes(file.type)) {
@@ -236,7 +253,7 @@ export default function LessonDocumentEditor({ blocks, onChange, language, onLan
       const reader = new FileReader();
       const dataUrl = await new Promise((resolve, reject) => {
         reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error(label('The selected file could not be read.', 'تعذرت قراءة الملف المحدد.')));
+        reader.onerror = () => reject(new Error(label('The selected file could not be read.', 'تعذر قراءة الملف المحدد.')));
         reader.readAsDataURL(file);
       });
       const result = await adminApi.uploadAsset({ dataUrl, name: file.name });
@@ -247,8 +264,11 @@ export default function LessonDocumentEditor({ blocks, onChange, language, onLan
       if (replaceId) {
         changeMedia(replaceId, { url: result.url });
       } else {
+        // Use the explicitly saved insertion point for images/videos
         consumePendingInsertion();
         insertBlock(kind === 'image' ? 'image' : 'video', { url: result.url });
+        // Reset the image insertion ref
+        imageInsertionRef.current = { index: null, blockId: null, start: 0, end: 0 };
       }
     } catch (uploadError) {
       setError(uploadError.message || label('Media upload failed.', 'تعذر رفع الوسائط.'));

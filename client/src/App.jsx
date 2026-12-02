@@ -12,6 +12,11 @@ import PublicLandingPage from './pages/PublicLandingPage';
 import Login from './pages/Login';
 import About from './pages/About';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import ResetOtpPassword from './pages/ResetOtpPassword';
+import NewPassword from './pages/NewPassword';
+import EmailVerification from './pages/EmailVerification';
 import Dashboard from './pages/Dashboard';
 import Courses from './pages/Courses';
 import Lesson from './pages/Lesson';
@@ -83,6 +88,11 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/about" element={<About />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/email-verification" element={<EmailVerification />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/request-otp" element={<ResetOtpPassword />} />
+        <Route path="/new-password" element={<NewPassword />} />
 
         {/* Admin Routes - Isolated entirely with AdminLayout */}
         <Route

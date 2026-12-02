@@ -40,6 +40,18 @@ export default function Register() {
     setLoading(true);
     const result = await register(name, email, password);
     setLoading(false);
+    
+    // Handle pending registration - navigate to email verification
+    if (result.pending) {
+      navigate('/email-verification', {
+        state: {
+          pendingUserId: result.data.pendingUserId,
+          email: result.data.email,
+        }
+      });
+      return;
+    }
+    
     if (result.success) {
       navigate('/dashboard');
     } else {
