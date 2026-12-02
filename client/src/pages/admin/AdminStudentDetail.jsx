@@ -58,9 +58,12 @@ export default function AdminStudentDetail() {
     load();
   }, [id]);
 
-  const courseBySlug = useMemo(() => {
+  const courseByKey = useMemo(() => {
     const map = new Map();
-    (data?.courses || []).forEach((course) => map.set(course.slug, course));
+    (data?.courses || []).forEach((course) => {
+      if (course.slug) map.set(course.slug, course);
+      if (course._id) map.set(String(course._id), course);
+    });
     return map;
   }, [data]);
 
@@ -106,8 +109,8 @@ export default function AdminStudentDetail() {
 
   const eventCourse = (event) => {
     if (event.lesson?.course) return localize(event.lesson.course.title, i18n.language);
-    const course = courseBySlug.get(event.courseKey);
-    return course ? localize(course.title, i18n.language) : event.courseKey || '';
+    const course = courseByKey.get(event.courseKey);
+    return course ? localize(course.title, i18n.language) : t('admin.common.unknownCourse');
   };
 
   return (

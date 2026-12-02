@@ -67,6 +67,28 @@ const rangeStart = (days) => {
 
 const escapeRegex = (value) => String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const normalizeCourseKeys = (keys) =>
+  [...new Set((keys || []).map((key) => String(key || '').trim()).filter(Boolean))];
+
+// Activity events can store either a course slug or a legacy raw course id.
+const loadCoursesByKeys = async (keys, select = 'slug title category') => {
+  const courseKeys = normalizeCourseKeys(keys);
+  if (!courseKeys.length) return [];
+  const objectIds = courseKeys.filter((key) => mongoose.isValidObjectId(key));
+  const or = [{ slug: { $in: courseKeys } }];
+  if (objectIds.length) or.push({ _id: { $in: objectIds } });
+  return Course.find({ $or: or }).select(select).lean();
+};
+
+const buildCourseLookup = (courses) => {
+  const map = new Map();
+  courses.forEach((course) => {
+    map.set(String(course._id), course);
+    if (course.slug) map.set(course.slug, course);
+  });
+  return map;
+};
+
 const bilingualRequired = (value) => value && String(value.ar || '').trim() && String(value.en || '').trim();
 
 const audit = (actor, action, targetType, targetId, targetLabel, details) =>
@@ -106,7 +128,14 @@ const getActiveStudentIds = async (start) => {
     Progress.distinct('user', { lastActive: { $gte: start } }),
     User.distinct('_id', { role: 'student', lastLoginAt: { $gte: start } }),
   ]);
-  return new Set([...eventUsers, ...progressUsers, ...loginUsers].map(String));
+  const candidateIds = [...new Set([...eventUsers, ...progressUsers, ...loginUsers].map(String))]
+    .filter((id) => mongoose.isValidObjectId(id));
+  if (!candidateIds.length) return new Set();
+  // Activity/progress records can belong to admins or deleted accounts, so only keep students.
+  const students = await User.find({ _id: { $in: candidateIds }, role: 'student' })
+    .select('_id')
+    .lean();
+  return new Set(students.map((student) => String(student._id)));
 };
 
 const overview = async (req, res) => {
@@ -219,25 +248,29 @@ const overview = async (req, res) => {
       { $sort: { starts: -1, completions: -1 } },
       { $limit: 5 },
     ]);
-    const courseSlugs = topCourseEvents.map((item) => item._id);
-    const courseDocs = await Course.find({ slug: { $in: courseSlugs } }).select('slug title category').lean();
-    const courseMap = new Map(courseDocs.map((course) => [course.slug, course]));
-    const topCourses = topCourseEvents.map((item) => ({
-      courseKey: item._id,
-      starts: item.starts,
-      completions: item.completions,
-      quizAttempts: item.quizAttempts,
-      title: courseMap.get(item._id)?.title || null,
-    }));
+    const courseMap = buildCourseLookup(await loadCoursesByKeys(topCourseEvents.map((item) => item._id)));
+    const topCourses = topCourseEvents.map((item) => {
+      const course = courseMap.get(String(item._id));
+      return {
+        courseId: course ? String(course._id) : item._id,
+        courseKey: course?.slug || item._id,
+        starts: item.starts,
+        completions: item.completions,
+        quizAttempts: item.quizAttempts,
+        title: course?.title || null,
+        category: course?.category || null,
+      };
+    });
 
-    const studentsWithoutActivity = totalStudents - activeIds.size;
+    const activeStudents = Math.min(activeIds.size, totalStudents);
+    const studentsWithoutActivity = Math.max(0, totalStudents - activeStudents);
 
     return res.json({
       range,
       generatedAt: new Date().toISOString(),
       metrics: {
         totalStudents,
-        activeStudents: activeIds.size,
+        activeStudents,
         newStudents,
         publishedCourses,
         draftCourses,
@@ -416,9 +449,7 @@ const getStudent = async (req, res) => {
       ActivityEvent.distinct('courseKey', { user: user._id, courseKey: { $nin: [null, ''] } }),
     ]);
 
-    const courses = await Course.find({ slug: { $in: courseKeys } })
-      .select('slug title category estimatedMinutes published')
-      .lean();
+    const courses = await loadCoursesByKeys(courseKeys, 'slug title category estimatedMinutes published');
 
     return res.json({
       student: user,
@@ -633,7 +664,7 @@ const deleteCourse = async (req, res) => {
           quizAttempts: { lesson: { $in: lessonIds } }
         }
       }),
-      ActivityEvent.deleteMany({ $or: [{ courseKey: course.slug }, { lesson: { $in: lessonIds } }] }),
+      ActivityEvent.deleteMany({ $or: [{ courseKey: { $in: [course.slug, String(course._id)] } }, { lesson: { $in: lessonIds } }] }),
     ]);
     await course.deleteOne();
 
@@ -984,7 +1015,18 @@ const analytics = async (req, res) => {
     const start = rangeStart(range);
     const courseKey = String(req.query.course || '').trim() || null;
     const eventMatch = { occurredAt: { $gte: start } };
-    if (courseKey) eventMatch.courseKey = courseKey;
+    if (courseKey) {
+      const selectedCourse = await Course.findOne(
+        mongoose.isValidObjectId(courseKey)
+          ? { $or: [{ slug: courseKey }, { _id: courseKey }] }
+          : { slug: courseKey }
+      )
+        .select('slug')
+        .lean();
+      eventMatch.courseKey = selectedCourse
+        ? { $in: [selectedCourse.slug, String(selectedCourse._id)] }
+        : courseKey;
+    }
 
     const { points: activityPoints } = daySeries(range);
     const activityMap = new Map(activityPoints.map((point) => [point.date, point]));
@@ -1021,19 +1063,20 @@ const analytics = async (req, res) => {
       { $sort: { starts: -1, completions: -1 } },
       { $limit: 10 },
     ]);
-    const courseDocs = await Course.find({ slug: { $in: topCoursesRaw.map((item) => item._id) } })
-      .select('slug title category')
-      .lean();
-    const courseMap = new Map(courseDocs.map((course) => [course.slug, course]));
-    const topCourses = topCoursesRaw.map((item) => ({
-      courseKey: item._id,
-      title: courseMap.get(item._id)?.title || null,
-      category: courseMap.get(item._id)?.category || null,
-      starts: item.starts,
-      completions: item.completions,
-      quizAttempts: item.quizAttempts,
-      completionRate: item.starts ? Math.round((item.completions / item.starts) * 100) : null,
-    }));
+    const courseMap = buildCourseLookup(await loadCoursesByKeys(topCoursesRaw.map((item) => item._id)));
+    const topCourses = topCoursesRaw.map((item) => {
+      const course = courseMap.get(String(item._id));
+      return {
+        courseId: course ? String(course._id) : item._id,
+        courseKey: course?.slug || item._id,
+        title: course?.title || null,
+        category: course?.category || null,
+        starts: item.starts,
+        completions: item.completions,
+        quizAttempts: item.quizAttempts,
+        completionRate: item.starts ? Math.round((item.completions / item.starts) * 100) : null,
+      };
+    });
 
     const topLessonsRaw = await ActivityEvent.aggregate([
       { $match: { ...eventMatch, type: 'lesson_complete', lesson: { $ne: null } } },

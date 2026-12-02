@@ -1,6 +1,7 @@
 const Progress = require('../models/Progress');
 const ActivityEvent = require('../models/ActivityEvent');
 const Lesson = require('../models/Lesson');
+const Course = require('../models/Course');
 const Quiz = require('../models/Quiz');
 const CourseCertificate = require('../models/CourseCertificate');
 const mongoose = require('mongoose');
@@ -194,8 +195,9 @@ const recordEvent = async (req, res) => {
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
 
-    if (lessonId) {
-      const lesson = await Lesson.findById(lessonId).select('_id course');
+    let lesson = null;
+    if (lessonId && mongoose.isValidObjectId(lessonId)) {
+      lesson = await Lesson.findById(lessonId).select('_id course').populate('course', 'slug');
       if (lesson) {
         if (type === 'quiz_attempt') {
           const normalizedPercent = Number.isFinite(Number(percent))
@@ -229,11 +231,19 @@ const recordEvent = async (req, res) => {
       ? Math.max(0, Math.min(100, Math.round(((normalizedScore || 0) / Math.max(1, normalizedTotal)) * 100)))
       : undefined;
 
+    let resolvedCourseKey = courseKey ? String(courseKey).trim() : undefined;
+    if (lesson?.course?.slug) {
+      resolvedCourseKey = lesson.course.slug;
+    } else if (resolvedCourseKey && mongoose.isValidObjectId(resolvedCourseKey)) {
+      const course = await Course.findById(resolvedCourseKey).select('slug').lean();
+      if (course?.slug) resolvedCourseKey = course.slug;
+    }
+
     const event = await ActivityEvent.create({
       user: req.user._id,
       type,
-      courseKey: courseKey ? String(courseKey).trim() : undefined,
-      lesson: lessonId && (await Lesson.exists({ _id: lessonId })) ? lessonId : undefined,
+      courseKey: resolvedCourseKey,
+      lesson: lesson ? lesson._id : undefined,
       score: normalizedScore,
       total: normalizedTotal,
       percent: normalizedPercent,

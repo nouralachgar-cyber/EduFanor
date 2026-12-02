@@ -112,7 +112,7 @@ export default function AdminAnalytics() {
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <StatCard icon={UserPlus} label={t('admin.analytics.registrations')} value={formatNumber(summary.registrations, i18n.language)} tone="sage" />
-        <StatCard icon={Users} label={t('admin.analytics.activeStudents')} value={formatNumber(summary.activeStudents, i18n.language)} tone="amber" />
+        <StatCard icon={Users} label={t('admin.analytics.activeStudents', { days: range })} value={formatNumber(summary.activeStudents, i18n.language)} tone="amber" />
         <StatCard icon={BookOpen} label={t('admin.analytics.courseStarts')} value={formatNumber(summary.courseStarts, i18n.language)} tone="surface" />
         <StatCard icon={GraduationCap} label={t('admin.analytics.completions')} value={formatNumber(summary.courseCompletions, i18n.language)} tone="sage" />
         <StatCard icon={Target} label={t('admin.analytics.lessonCompletions')} value={formatNumber(summary.lessonCompletions, i18n.language)} tone="amber" />
@@ -163,8 +163,10 @@ export default function AdminAnalytics() {
                   {topCourses.map((item) => (
                     <tr key={item.courseKey} className="hover:bg-surface-2 transition-colors">
                       <td className="p-3">
-                        <p className="font-bold text-ink">{localize(item.title, i18n.language) || item.courseKey}</p>
-                        <p className="text-[10px] text-ink-soft">{item.category ? t(`admin.courses.categories.${item.category}`, { defaultValue: item.category }) : item.courseKey}</p>
+                        <p className="font-bold text-ink">{localize(item.title, i18n.language) || t('admin.common.unknownCourse')}</p>
+                        {item.category && (
+                          <p className="text-[10px] text-ink-soft">{t(`admin.courses.categories.${item.category}`, { defaultValue: item.category })}</p>
+                        )}
                       </td>
                       <td className="p-3 font-bold text-ink">{formatNumber(item.starts, i18n.language)}</td>
                       <td className="p-3 font-bold text-ink">{formatNumber(item.completions, i18n.language)}</td>

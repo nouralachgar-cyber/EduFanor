@@ -188,7 +188,9 @@ export default function Dashboard() {
   );
   const localQuizBest = getQuizBest();
   const bestPercent = Math.max(localQuizBest?.percent || 0, serverQuizBest);
-  const quizBest = bestPercent > 0 ? { percent: bestPercent } : null;
+  const hasQuizAttempt =
+    Boolean(localQuizBest) || (remote?.progress?.quizAttempts || []).length > 0;
+  const quizBest = hasQuizAttempt ? { percent: bestPercent } : null;
 
   const remoteStreak = streakFromDates([
     ...(remote?.events || []).map((event) => dayKey(event.occurredAt)),
@@ -212,18 +214,21 @@ export default function Dashboard() {
       icon: TrendingUp,
       label: t('dashboard.stats.learningProgress'),
       value: `${progressPercent}%`,
+      helper: progressPercent === 0 ? t('dashboard.stats.readyToBegin') : null,
       color: 'bg-positive-soft text-positive-ink dark:bg-positive-soft dark:text-positive-ink',
     },
     {
       icon: Award,
-      label: isAr ? 'أفضل نتيجة اختبار' : 'Best quiz score',
-      value: quizBest ? `${quizBest.percent}%` : '—',
+      label: t('dashboard.stats.bestQuizScore'),
+      value: quizBest ? `${quizBest.percent}%` : null,
+      helper: quizBest ? null : t('dashboard.stats.takeQuizToUnlock'),
       color: 'bg-caution-soft text-caution-ink dark:bg-caution-soft dark:text-caution-ink',
     },
     {
       icon: Flame,
       label: t('dashboard.stats.learningStreak'),
-      value: `${streak} ${t('dashboard.stats.days')}`,
+      value: streak > 0 ? `${streak} ${t('dashboard.stats.days')}` : null,
+      helper: streak > 0 ? null : t('dashboard.stats.startStreak'),
       color: 'bg-negative-soft text-negative-ink dark:bg-negative-soft dark:text-negative-ink',
     },
   ];
@@ -329,9 +334,20 @@ export default function Dashboard() {
                 <p className="text-[11px] font-bold leading-snug text-ink-soft dark:text-lavender">
                   {stat.label}
                 </p>
-                <h3 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink dark:text-on-dark">
-                  {stat.value}
-                </h3>
+                {stat.value ? (
+                  <h3 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink dark:text-on-dark">
+                    {stat.value}
+                  </h3>
+                ) : null}
+                {stat.helper ? (
+                  <p
+                    className={`text-[11px] font-medium leading-snug text-ink-soft dark:text-lavender ${
+                      stat.value ? 'mt-1' : 'mt-2'
+                    }`}
+                  >
+                    {stat.helper}
+                  </p>
+                ) : null}
               </div>
             );
           })}
@@ -628,8 +644,8 @@ export default function Dashboard() {
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-highlight text-ink-soft dark:bg-highlight dark:text-on-primary">
                   <Bot className="h-5 w-5" />
                 </span>
-                <span className="rounded-full bg-caution-soft px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-caution-ink dark:bg-caution-soft dark:text-caution-ink">
-                  {t('aiTutorPage.statusChip')}
+                <span className="rounded-full bg-highlight px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-ink-soft dark:bg-highlight dark:text-lavender">
+                  {t('dashboard.aiSection.poweredBy')}
                 </span>
               </div>
               <h3 className="text-base font-bold text-ink dark:text-on-dark">
@@ -639,7 +655,7 @@ export default function Dashboard() {
                 {t('dashboard.aiSection.desc')}
               </p>
               <span className="mt-auto inline-flex items-center gap-1.5 text-xs font-extrabold text-ink-soft dark:text-lavender">
-                {isAr ? 'معاينة المساعد' : 'Preview the tutor'}
+                {t('dashboard.aiSection.startBtn')}
                 {isAr ? (
                   <ArrowLeft className={`h-3.5 w-3.5 ${arrowClass}`} />
                 ) : (

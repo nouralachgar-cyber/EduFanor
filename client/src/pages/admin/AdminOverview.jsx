@@ -85,11 +85,13 @@ export default function AdminOverview() {
     date: `${point.date}-01`,
   }));
 
+  const healthCount = (value) => Math.max(0, Number(value) || 0);
+
   const healthItems = [
-    { key: 'coursesWithoutLessons', value: health.coursesWithoutLessons, to: '/admin/courses' },
-    { key: 'awaitingReview', value: health.awaitingReview, to: '/admin/courses' },
-    { key: 'quizzesMissingQuestions', value: health.quizzesMissingQuestions, to: '/admin/courses' },
-    { key: 'studentsWithoutActivity', value: health.studentsWithoutActivity, to: '/admin/students?activity=inactive' },
+    { key: 'coursesWithoutLessons', value: healthCount(health.coursesWithoutLessons), to: '/admin/courses' },
+    { key: 'awaitingReview', value: healthCount(health.awaitingReview), to: '/admin/courses' },
+    { key: 'quizzesMissingQuestions', value: healthCount(health.quizzesMissingQuestions), to: '/admin/courses' },
+    { key: 'studentsWithoutActivity', value: healthCount(health.studentsWithoutActivity), to: '/admin/students?activity=inactive' },
   ];
 
   const greeting = isAr ? `مرحباً، ${user?.name?.split(' ')[0] || ''}` : `Welcome back, Admin, ${user?.name?.split(' ')[0] || ''}`;
@@ -176,7 +178,7 @@ export default function AdminOverview() {
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:shrink-0">
           <div className="rounded-2xl border border-line bg-lilac/10 px-4 py-3 backdrop-blur-sm">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-on-primary">
-              {t('admin.overview.activeStudents')}
+              {t('admin.overview.activeStudents', { days: range })}
             </p>
             <p className="mt-1 font-display text-xl font-bold text-on-primary">{formatNumber(metrics.activeStudents, i18n.language)}</p>
           </div>
@@ -227,12 +229,18 @@ export default function AdminOverview() {
           <div className="flex items-center justify-between gap-4">
             <Donut value={metrics.completionRate || 0} label={formatPercent(metrics.completionRate, i18n.language)} sublabel={t('admin.overview.completionRate')} tone="var(--palette-lavender)" />
             <div className="min-w-0 flex-1 space-y-3">
-              {healthItems.map((item) => (
-                <Link key={item.key} to={item.to} className="flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 transition-colors hover:bg-surface-2 border border-line">
-                  <span className="text-xs font-semibold text-ink">{t(`admin.overview.health${item.key.charAt(0).toUpperCase()}${item.key.slice(1)}`)}</span>
-                  <Badge tone={item.value ? 'amber' : 'green'} className="bg-surface text-ink border border-line">{formatNumber(item.value, i18n.language)}</Badge>
-                </Link>
-              ))}
+              {healthItems.map((item) => {
+                const label =
+                  item.key === 'studentsWithoutActivity' && item.value === 0
+                    ? t('admin.overview.allStudentsActive')
+                    : t(`admin.overview.health${item.key.charAt(0).toUpperCase()}${item.key.slice(1)}`);
+                return (
+                  <Link key={item.key} to={item.to} className="flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 transition-colors hover:bg-surface-2 border border-line">
+                    <span className="text-xs font-semibold text-ink">{label}</span>
+                    <Badge tone={item.value ? 'amber' : 'green'} className="bg-surface text-ink border border-line">{formatNumber(item.value, i18n.language)}</Badge>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </Panel>
@@ -271,8 +279,12 @@ export default function AdminOverview() {
                   {topCourses.map((course) => (
                     <tr key={course.courseKey} className="hover:bg-surface-2 transition-colors">
                       <td className="p-3.5">
-                        <p className="font-bold text-ink">{localize(course.title, i18n.language) || course.courseKey}</p>
-                        <p className="text-[10px] text-ink-soft">{course.courseKey}</p>
+                        <p className="font-bold text-ink">{localize(course.title, i18n.language) || t('admin.common.unknownCourse')}</p>
+                        {course.category && (
+                          <p className="text-[10px] text-ink-soft">
+                            {t(`admin.courses.categories.${course.category}`, { defaultValue: course.category })}
+                          </p>
+                        )}
                       </td>
                       <td className="p-3.5 font-bold text-ink">{formatNumber(course.starts, i18n.language)}</td>
                       <td className="p-3.5 font-bold text-ink">{formatNumber(course.completions, i18n.language)}</td>

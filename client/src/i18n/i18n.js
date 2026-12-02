@@ -366,8 +366,12 @@ auth: {
         stats: {
           completedLessons: "الدروس المكتملة",
           learningProgress: "نسبة التقدّم",
+          readyToBegin: "مستعد للبدء؟",
           quizAverage: "متوسط النتائج",
+          bestQuizScore: "أفضل نتيجة اختبار",
+          takeQuizToUnlock: "خض اختباراً لفتح النتيجة!",
           learningStreak: "أيام التعلّم المتتالية",
+          startStreak: "ابدأ اليوم لبناء سلسلتك!",
           days: "أيام",
           availableCourses: "المساقات المتاحة",
           nextLesson: "خطوتك التالية",
@@ -412,8 +416,10 @@ auth: {
           startBtn: "ابدأ الاختبار"
         },
         aiSection: {
-          title: "تعرّف على مساعدك الذكي",
+          title: "تحدّث مع ذكاء EduFanor الاصطناعي",
           desc: "اطرح أسئلتك، وراجع المفاهيم، وتدرّب على ما تعلّمته بمساعدة المعلّم الذكي المعتمد.",
+          poweredBy: "مدعوم بواسطة Grok",
+          startBtn: "ابدأ المحادثة الذكية",
           askBtn: "اسأل المساعد الذكي"
         }
       },
@@ -854,8 +860,12 @@ auth: {
         stats: {
           completedLessons: "Completed Lessons",
           learningProgress: "Learning Progress",
+          readyToBegin: "Ready to begin?",
           quizAverage: "Quiz Average",
+          bestQuizScore: "Best quiz score",
+          takeQuizToUnlock: "Take a quiz to unlock!",
           learningStreak: "Learning Streak",
+          startStreak: "Start today to build your streak!",
           days: "Days",
           availableCourses: "Available Courses",
           nextLesson: "Your Next Step",
@@ -900,8 +910,10 @@ auth: {
           startBtn: "Start a Quiz"
         },
         aiSection: {
-          title: "Meet Your AI Tutor",
+          title: "Chat with EduFanor AI",
           desc: "Ask questions, review concepts, and practise what you've learned with your AI learning assistant.",
+          poweredBy: "Powered by Grok",
+          startBtn: "Start AI Chat",
           askBtn: "Ask AI Tutor"
         }
       },
