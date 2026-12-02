@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { HeartPulse, ShieldAlert, ArrowLeft, ArrowRight } from './icons';
 import { Globe3D } from './ui/3d-globe';
+import GlobeErrorBoundary from './ui/GlobeErrorBoundary';
+import { useTheme } from '../context/ThemeContext';
 
 const markers = [
   { lat: 33.5731, lng: -7.5898, label: 'Casablanca' },
@@ -15,6 +17,7 @@ const markers = [
 
 export default function GlobalEmergencySection() {
   const { i18n } = useTranslation();
+  const { isDark } = useTheme();
   const isAr = i18n.language === 'ar';
 
   return (
@@ -66,13 +69,15 @@ export default function GlobalEmergencySection() {
         </div>
 
         <div className="relative flex h-[380px] w-full items-center justify-center lg:col-span-5">
-          <Globe3D
-            markers={markers}
-            config={{
-              atmosphereColor: '#BFA2DB',
-              autoRotateSpeed: 0.4,
-            }}
-          />
+          <GlobeErrorBoundary>
+            <Globe3D
+              markers={markers}
+              config={{
+                atmosphereColor: isDark ? '#BFA2DB' : '#D2A7C8',
+                autoRotateSpeed: 0.4,
+              }}
+            />
+          </GlobeErrorBoundary>
         </div>
       </div>
     </section>

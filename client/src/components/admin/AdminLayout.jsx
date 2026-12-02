@@ -28,27 +28,27 @@ import ThemeToggle from '../ui/ThemeToggle';
 import '../../styles/admin.css';
 import '../../styles/buttons.css';
 
-const lightText = 'text-[#18122B]';
-const lightBg = 'bg-[#F3F1F5]';
-const lightBorder = 'border-[#D8C7EB]';
-const lightIconBg = 'bg-[#E5DCF2]';
-const lightIconColor = 'text-[#443C68]';
-const lightSecondary = 'text-[#393053]';
-const lightBadgeBg = 'bg-[#E8E0F3]';
-const lightBadgeBorder = 'border-[#BFA2DB]';
+const lightText = 'text-ink';
+const lightBg = 'bg-canvas';
+const lightBorder = 'border-line';
+const lightIconBg = 'bg-highlight';
+const lightIconColor = 'text-ink-soft';
+const lightSecondary = 'text-ink-soft';
+const lightBadgeBg = 'bg-surface-2';
+const lightBadgeBorder = 'border-line-strong';
 
 const darkMode = 'dark:';
 
-const logoLight = 'text-[#18122B]';
-const logoDark = 'dark:text-white';
+const logoLight = 'text-ink';
+const logoDark = 'dark:text-[#F2E4F3]';
 
-const footerBgLight = 'bg-[#EDE7F6]';
-const footerBorderLight = 'border-[#BFA2DB]';
-const footerAvatarBg = 'bg-[#635985]';
-const footerBtnBgLight = 'bg-[#F1F5F9]';
-const footerBtnBorderLight = 'border-[#64748B]';
-const footerBtnTextLight = 'text-[#0f172a]';
-const footerBtnHoverLight = 'hover:bg-[#CBD5E1]';
+const footerBgLight = 'bg-surface-2';
+const footerBorderLight = 'border-line';
+const footerAvatarBg = 'bg-primary';
+const footerBtnBgLight = 'bg-surface';
+const footerBtnBorderLight = 'border-line';
+const footerBtnTextLight = 'text-ink';
+const footerBtnHoverLight = 'hover:bg-highlight';
 const footerBtnBgDark = 'bg-[#1e293b]';
 const footerBtnBorderDark = 'border-[#475569]';
 const footerBtnTextDark = 'text-[#f8fafc]';
@@ -102,8 +102,8 @@ function SidebarContent({ onNavigate }) {
       <div className="admin-sidebar-secure mx-3 mb-4 rounded-xl border lightBorder px-3 py-2">
         <span className="admin-sidebar-secure-label flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.14em]">
           <span className="relative flex h-1.5 w-1.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full lightIconBg opacity-60" />
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full lightIconBg" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full lightIconBg opacity-60 dark:bg-primary" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full lightIconBg dark:bg-primary" />
           </span>
           {t('admin.shell.secureArea')}
         </span>
@@ -133,10 +133,10 @@ function SidebarContent({ onNavigate }) {
                       <>
                         <span
                           className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
-                            isActive ? 'bg-on-primary/15' : 'lightIconBg'
+                            isActive ? 'bg-on-primary/15' : 'lightIconBg dark:bg-surface-2'
                           }`}
                         >
-                          <Icon className={`h-3.5 w-3.5 ${lightIconColor}`} />
+                          <Icon className={`h-3.5 w-3.5 ${lightIconColor} dark:text-lavender`} />
                         </span>
                         <span className="admin-sidebar-nav-label flex-1">{t(item.label)}</span>
                         {isActive && <span className="admin-sidebar-active-dot h-1.5 w-1.5 rounded-full bg-current" />}
@@ -151,7 +151,7 @@ function SidebarContent({ onNavigate }) {
       </nav>
 
       <div className="admin-sidebar-footer border-t footerBorderLight p-3 shrink-0">
-        <div className="admin-sidebar-profile mb-2 flex items-center gap-2.5 rounded-xl footerBgLight px-3 py-2.5">
+        <div className="admin-sidebar-profile mb-2 flex items-center gap-2.5 rounded-xl footerBgLight px-3 py-2.5 dark:bg-surface-2">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-extrabold lightText">
             {initials(user?.name)}
           </span>
@@ -278,7 +278,7 @@ export default function AdminLayout() {
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="absolute end-3 top-4 flex h-11 w-11 items-center justify-center rounded-full lightBorder hover:bg-[#F3F1F5]/10"
+              className="absolute end-3 top-4 flex h-11 w-11 items-center justify-center rounded-full lightBorder hover:bg-highlight/40"
               aria-label={t('admin.shell.closeMenu')}
             >
               <X className="h-4 w-4" />
@@ -294,7 +294,7 @@ export default function AdminLayout() {
             <button
               type="button"
               onClick={toggleSidebar}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border lightBorder transition-colors hover:bg-[#F3F1F5]/10"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border lightBorder transition-colors hover:bg-highlight/40"
               aria-label={t(menuOpen ? 'admin.shell.closeMenu' : 'admin.shell.openMenu')}
               aria-expanded={menuOpen}
               aria-controls={isDesktop ? 'admin-desktop-sidebar' : 'admin-mobile-sidebar'}

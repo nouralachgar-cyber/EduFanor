@@ -31,7 +31,7 @@ export default function AiModal({ open, onClose, title, subtitle, icon, badge, c
           transition={{ duration: 0.18 }}
         >
           <div
-            className="absolute inset-0 bg-[#415E72]/55 backdrop-blur-sm dark:bg-[#17313E]/70"
+            className="absolute inset-0 bg-[#2E1A2E]/55 backdrop-blur-sm dark:bg-canvas/80"
             onClick={onClose}
             aria-hidden="true"
           />
@@ -48,16 +48,13 @@ export default function AiModal({ open, onClose, title, subtitle, icon, badge, c
             transition={{ duration: 0.22, ease: 'easeOut' }}
           >
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-1"
-              style={{
-                background: 'linear-gradient(90deg, #C5B0CD, #F6F5F2, #F6F5F2)',
-              }}
+              className="ai-modal-accent pointer-events-none absolute inset-x-0 top-0 h-1"
               aria-hidden="true"
             />
             <header className="flex items-start justify-between gap-3 border-b border-line px-5 pb-3.5 pt-4 sm:px-6">
               <div className="flex min-w-0 items-start gap-3">
                 {icon && (
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#415E72,#17313E)] text-white shadow-[0_10px_24px_-10px_rgba(100,45,61,0.6)] dark:bg-[linear-gradient(135deg,#C5B0CD,#F6F5F2)] dark:text-[#17313E]">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#7D4A78,#563054)] text-[#FDF8FD] shadow-[0_10px_24px_-10px_rgba(86,48,84,0.6)] dark:bg-[linear-gradient(135deg,#A56B9F,#D2A7C8)] dark:text-[#2E1A2E] dark:shadow-[0_10px_24px_-10px_rgba(46,26,46,0.6)]">
                     {icon}
                   </span>
                 )}

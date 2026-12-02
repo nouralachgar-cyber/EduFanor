@@ -5,10 +5,12 @@ import { Search, Clock, BookOpen, ArrowRight, ArrowLeft, ShieldCheck, SearchX, C
 import CourseArt from '../components/CourseArt';
 import { isCourseCompleted } from '../lib/progress';
 import { useCatalog } from '../context/CatalogContext';
+import { useTheme } from '../context/ThemeContext';
 import useCertificates from '../hooks/useCertificates';
 
 export default function Courses() {
   const { t, i18n } = useTranslation();
+  const { isDark } = useTheme();
   const isAr = i18n.language === 'ar';
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -34,7 +36,9 @@ export default function Courses() {
             className="pointer-events-none absolute inset-0 opacity-70"
             style={{
               background:
-                'radial-gradient(circle at 90% 8%, #BFA2DB, transparent 44%), radial-gradient(circle at 4% 100%, #BFA2DB, transparent 52%)',
+                isDark
+                  ? 'radial-gradient(circle at 90% 8%, #BFA2DB, transparent 44%), radial-gradient(circle at 4% 100%, #BFA2DB, transparent 52%)'
+                  : 'radial-gradient(circle at 90% 8%, #D2A7C8, transparent 44%), radial-gradient(circle at 4% 100%, #EAD5E9, transparent 52%)',
             }}
             aria-hidden="true"
           />

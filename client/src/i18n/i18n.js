@@ -314,7 +314,9 @@ auth: {
           copied: "تم النسخ",
           placeholder: "اكتب سؤالك الإسعافي...",
           send: "إرسال",
-          hint: "اضغط Enter للإرسال وShift+Enter لسطر جديد. لا ترسل معلومات شخصية."
+          hint: "اضغط Enter للإرسال وShift+Enter لسطر جديد. لا ترسل معلومات شخصية.",
+          disclaimer: "⚠️ تنبيه: ذكاء EduFanor لأغراض تعليمية فقط. لا يغني عن الاستشارة الطبية المتخصصة. في حالة طوارئ حقيقية، اتصل فوراً بـ 15 / 911.",
+          unavailable: "المعلّم الذكي غير متاح حالياً. يرجى المحاولة لاحقاً."
         },
         difficultyLabel: "مستوى الصعوبة",
         difficulty: {
@@ -808,7 +810,9 @@ auth: {
           copied: "Copied",
           placeholder: "Type your first-aid question...",
           send: "Send",
-          hint: "Press Enter to send and Shift+Enter for a new line. Never share personal information."
+          hint: "Press Enter to send and Shift+Enter for a new line. Never share personal information.",
+          disclaimer: "⚠️ Disclaimer: EduFanor AI is for educational purposes only. It does not replace professional medical advice. In a real emergency, call 15 / 911 immediately.",
+          unavailable: "The AI Tutor is currently unavailable. Please try again later."
         },
         difficultyLabel: "Difficulty level",
         difficulty: {

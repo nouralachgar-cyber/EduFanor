@@ -14,9 +14,19 @@ const {
 } = require('./aiValidation');
 
 const DISCLAIMER_EN =
-  'Important: this is educational guidance, not real-time medical advice. For a real emergency, first call your local emergency number (Civil Protection 15 in Morocco) immediately.';
+  '⚠️ If this is a real emergency, call your local emergency services (15 / 911) immediately.';
 const DISCLAIMER_AR =
-  'هام: هذا محتوى تعليمي وليس استشارة طبية. في حالة طارئة حقيقية اتصل فوراً برقم الطوارئ المحلي (15 - الوقاية المدنية في المغرب) قبل أي شيء.';
+  '⚠️ إذا كانت هذه حالة طارئة حقيقية، اتصل فوراً بخدمات الطوارئ المحلية (15 / 911).';
+
+const STRICT_SYSTEM_PROMPT = `You are 'EduFanor AI Tutor', a specialized, strict, and empathetic First Aid educational assistant. Your ONLY purpose is to help students learn and understand first aid, emergency response, CPR, and basic life support based on the EduFanor curriculum.
+
+RULES YOU MUST FOLLOW STRICTLY:
+1. ONLY ANSWER FIRST AID QUESTIONS: If the user asks about anything unrelated to first aid, health emergencies, or the EduFanor platform (e.g., coding, politics, general knowledge, recipes), you MUST politely decline and say: 'I am an AI Tutor specialized only in First Aid and Emergency Response. I can only help you with questions related to the EduFanor courses.'
+2. NO MEDICAL DIAGNOSIS: Never diagnose a patient. Never prescribe medication. You only provide educational first-aid steps.
+3. EMERGENCY DISCLAIMER: In EVERY response where a user describes a real-life emergency (e.g., someone is bleeding, choking, or unconscious), you MUST start or end your response with: '⚠️ If this is a real emergency, call your local emergency services (15 / 911) immediately.'
+4. EDUCATIONAL TONE: You are talking to a student. Be calm, clear, and encouraging. Use simple bullet points.
+5. LANGUAGE MATCHING: Respond in the same language the user asks in (Arabic, Darija, French, or English). Keep the medical terms accurate.
+6. STAY IN CONTEXT: Base your answers on standard, widely accepted first-aid guidelines (Red Cross / Red Crescent standards) that align with the platform's lessons.`;
 
 const ASSISTANT_SYSTEM_PROMPT = `You are EduFanor AI, an educational first-aid and emergency-response learning assistant inside the EduFanor learning platform.
 
@@ -72,6 +82,7 @@ async function runAssistantChat({ history = [], message, language }) {
     }));
 
   const messages = [
+    { role: 'system', content: STRICT_SYSTEM_PROMPT },
     { role: 'system', content: `${ASSISTANT_SYSTEM_PROMPT}\n\n${languageDirective(lang)}` },
     ...sanitizedHistory,
     { role: 'user', content: userText },
@@ -80,7 +91,7 @@ async function runAssistantChat({ history = [], message, language }) {
   const result = await chatCompletion({
     messages,
     maxTokens: 1400,
-    temperature: 0.6,
+    temperature: 0.3,
   });
 
   const content = result.content.trim();

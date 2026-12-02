@@ -13,7 +13,7 @@
   --admin-nav-text: var(--palette-lavender);
   --admin-nav-active-text: var(--palette-on-primary);
   --admin-nav-active-bg: var(--palette-primary);
-  --admin-hero-text: var(--palette-ink);
+  --admin-hero-text: var(--palette-on-dark);
   min-height: 100vh;
   background-color: var(--color-surface);
   color: var(--color-ink);
@@ -105,7 +105,7 @@
 
 .admin-nav-link:hover {
   color: var(--admin-hero-text);
-  background-color: rgba(191, 162, 219, 0.18);
+  background-color: rgba(210, 167, 200, 0.22);
 }
 
 .admin-nav-link-active,
@@ -180,16 +180,34 @@
   overflow: hidden;
   border-radius: 1.6rem;
   background:
-    radial-gradient(circle at 90% 5%, rgba(191, 162, 219, 0.38), transparent 36%),
+    radial-gradient(circle at 90% 5%, rgba(210, 167, 200, 0.4), transparent 36%),
     linear-gradient(135deg, var(--palette-scrim) 0%, var(--palette-primary) 100%);
   color: var(--admin-hero-text);
+}
+
+.dark .admin-hero {
+  background:
+    radial-gradient(circle at 90% 5%, rgba(165, 107, 159, 0.24), transparent 36%),
+    linear-gradient(135deg, #2E1A2E 0%, #563054 100%);
+}
+
+.dark .admin-nav-link:hover {
+  background-color: rgba(125, 74, 120, 0.32);
+}
+
+.dark .admin-hero::after {
+  background-image: radial-gradient(rgba(242, 228, 243, 0.2) 1px, transparent 1px);
+}
+
+.dark .admin-modal-backdrop {
+  background-color: rgba(46, 26, 46, 0.66);
 }
 
 .admin-hero::after {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(243, 241, 245, 0.22) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(253, 248, 253, 0.22) 1px, transparent 1px);
   background-size: 22px 22px;
   opacity: 0.3;
   pointer-events: none;
@@ -216,7 +234,7 @@
   justify-content: center;
   overflow-y: auto;
   padding: 1rem;
-  background-color: rgba(24, 18, 43, 0.55);
+  background-color: rgba(46, 26, 46, 0.55);
   backdrop-filter: blur(6px);
 }
 
@@ -350,78 +368,85 @@
 }
 
 html:not(.dark) .admin-sidebar {
-  background-color: #F3F1F5 !important;
-  border-right: 1px solid #D8C7EB !important;
+  background: linear-gradient(180deg, var(--palette-canvas), var(--palette-surface-2)) !important;
+  border-right: 1px solid var(--palette-line) !important;
+}
+
+html:not(.dark) .admin-grid-lines {
+  background-image:
+    linear-gradient(to right, rgba(210, 167, 200, 0.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(210, 167, 200, 0.18) 1px, transparent 1px);
 }
 
 html:not(.dark) .admin-nav-link {
-  background-color: #E5DCF2 !important;
+  background-color: transparent !important;
+  color: var(--palette-ink-soft) !important;
 }
 
 html:not(.dark) .admin-nav-link > span:first-child {
-  background-color: #E5DCF2 !important;
+  background-color: var(--palette-highlight) !important;
 }
 
 html:not(.dark) .admin-nav-link > span:last-child,
 html:not(.dark) .admin-nav-link .flex-1 {
-  color: #393053 !important;
+  color: var(--palette-ink-soft) !important;
 }
 
 html:not(.dark) .admin-nav-link .h-3.w-3,
 html:not(.dark) .admin-nav-link .h-3.w-3 svg,
 html:not(.dark) .admin-nav-link .h-3.w-3 path,
 html:not(.dark) .admin-nav-link .h-3.w-3 polygon {
-  stroke: #443C68 !important;
+  stroke: var(--palette-ink-soft) !important;
 }
 
 html:not(.dark) .secure-area-text {
-  background-color: #E8E0F3 !important;
-  border: 1px solid #BFA2DB !important;
-  color: #18122B !important;
+  background-color: var(--palette-highlight) !important;
+  border: 1px solid var(--palette-line-strong) !important;
+  color: var(--palette-ink) !important;
   padding: 0.25rem 0.5rem !important;
   border-radius: 0.5rem !important;
 }
 
 html:not(.dark) .profile-name,
 html:not(.dark) .profile-email {
-  color: #18122B !important;
+  color: var(--palette-ink) !important;
 }
 
 html:not(.dark) .back-to-site-link,
 html:not(.dark) .logout-button {
-  background-color: #E8E0F3 !important;
-  border: 1px solid #BFA2DB !important;
-  color: #18122B !important;
+  background-color: var(--palette-surface) !important;
+  border: 1px solid var(--palette-line) !important;
+  color: var(--palette-ink) !important;
 }
 
 html:not(.dark) .logout-icon {
-  color: #18122B;
+  color: var(--palette-ink);
 }
 
 /* Light Mode: Section headings & nav button labels */
 html:not(.dark) .admin-scroll .uppercase {
-  color: #443C68;
+  color: var(--palette-ink-soft);
   font-weight: 700;
   opacity: 1;
 }
 
 /* Dark Mode: Section headings & nav button labels */
 html.dark .admin-scroll .uppercase {
-  color: #f8fafc;
+  color: var(--palette-ink);
   font-weight: 700;
   opacity: 1;
 }
 
 /* Light Mode: Nav button text & icons */
 html:not(.dark) .admin-nav-link .flex-1 {
-  color: #0f172a;
+  color: var(--palette-ink-soft);
   font-weight: 700;
   opacity: 1;
 }
 
 /* Dark Mode: Nav button text & icons */
 html.dark .admin-nav-link .flex-1 {
-  color: #f8fafc;
+  color: var(--palette-ink);
   font-weight: 700;
   opacity: 1;
 }
@@ -429,45 +454,45 @@ html.dark .admin-nav-link .flex-1 {
 /* Light Mode: Profile name & email */
 html:not(.dark) .profile-name,
 html:not(.dark) .profile-email {
-  color: #18122B;
+  color: var(--palette-ink);
   opacity: 1;
 }
 
 /* Dark Mode: Profile name & email */
 html.dark .profile-name,
 html.dark .profile-email {
-  color: #f8fafc;
+  color: var(--palette-ink);
   opacity: 1;
 }
 
 /* Light Mode: Back to site & logout button */
 html:not(.dark) .back-to-site-link,
 html:not(.dark) .logout-button {
-  background-color: #E8E0F3;
-  border: 1px solid #BFA2DB;
-  color: #18122B;
+  background-color: var(--palette-surface);
+  border: 1px solid var(--palette-line);
+  color: var(--palette-ink);
   opacity: 1;
 }
 
 /* Dark Mode: Back to site & logout button */
 html.dark .back-to-site-link,
 html.dark .logout-button {
-  background-color: #1e293b;
-  border: 1px solid #475569;
-  color: #f8fafc;
+  background-color: var(--palette-surface);
+  border: 1px solid var(--palette-line);
+  color: var(--palette-ink);
   opacity: 1;
 }
 
 html:not(.dark) .back-to-site-link:hover,
 html:not(.dark) .logout-button:hover {
-  background-color: #D8C7EB !important;
+  background-color: var(--palette-highlight) !important;
 }
 
 html.dark .back-to-site-link:hover,
 html.dark .logout-button:hover {
-  background-color: #334155 !important;
+  background-color: var(--palette-highlight) !important;
 }
 
 html.dark .logout-icon {
-  color: #f8fafc;
+  color: var(--palette-ink);
 }

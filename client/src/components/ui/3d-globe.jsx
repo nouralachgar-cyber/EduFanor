@@ -1,7 +1,9 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import ThreeGlobe from "three-globe";
 import { useTheme } from "../../context/ThemeContext";
+import GlobeFallback from "./GlobeFallback";
+import { isWebGLAvailable } from "../../lib/webgl";
 
 export function Globe3D({ 
   className = "", 
@@ -12,8 +14,13 @@ export function Globe3D({
 }) {
   const containerRef = useRef(null);
   const { isDark } = useTheme();
+  // WebGL may be disabled (privacy tools, old devices, GPU blocklist).
+  // Detect it up front so THREE never runs and crashes the page.
+  const [failed, setFailed] = useState(() => !isWebGLAvailable());
 
   useEffect(() => {
+    if (failed) return undefined;
+
     const container = containerRef.current;
     if (!container) return undefined;
 
@@ -25,7 +32,15 @@ export function Globe3D({
     const camera = new THREE.PerspectiveCamera(45, width / height, 1, 2000);
     camera.position.z = 320;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch (error) {
+      console.error("3D globe could not create a WebGL renderer:", error);
+      setFailed(true);
+      return undefined;
+    }
+
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
@@ -34,7 +49,7 @@ export function Globe3D({
     container.appendChild(renderer.domElement);
 
     // 2. إضاءة المشهد
-    const ambientLight = new THREE.AmbientLight(isDark ? "#BFA2DB" : "#F3F1F5", 1.2);
+    const ambientLight = new THREE.AmbientLight(isDark ? "#BFA2DB" : "#FDF8FD", 1.2);
     scene.add(ambientLight);
 
     const dirLight = new THREE.DirectionalLight(isDark ? "#F0D9FF" : "#FFFFFF", 1.8);
@@ -80,7 +95,7 @@ export function Globe3D({
 
     // إعدادات الغلاف الجوي
     globe.showAtmosphere(true);
-    globe.atmosphereColor(config.atmosphereColor || (isDark ? "#635985" : "#BFA2DB"));
+    globe.atmosphereColor(config.atmosphereColor || (isDark ? "#635985" : "#D2A7C8"));
     globe.atmosphereAltitude(0.15);
 
     scene.add(globe);
@@ -110,7 +125,15 @@ export function Globe3D({
       renderer.dispose();
       container.innerHTML = "";
     };
-  }, [markers, config, isDark]);
+  }, [markers, config, isDark, failed, onMarkerClick, onMarkerHover]);
+
+  if (failed) {
+    return (
+      <div className={`relative w-full h-full min-h-[350px] flex items-center justify-center ${className}`}>
+        <GlobeFallback message="3D globe not supported on this device." />
+      </div>
+    );
+  }
 
   return (
     <div 

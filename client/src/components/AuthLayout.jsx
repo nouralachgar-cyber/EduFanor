@@ -27,19 +27,19 @@ export default function AuthLayout({ children }) {
           </div>
 
           <div className="relative z-10 my-auto max-w-xl drop-shadow-[0_2px_12px_rgba(0,0,0,0.7)]">
-            <p className="text-sm font-bold uppercase tracking-widest text-[#F0D9FF]">
+            <p className="text-sm font-bold uppercase tracking-widest text-[#D2A7C8] dark:text-[#D2A7C8]">
               {isAr ? 'تعلّم بوضوح وثقة' : 'LEARN WITH CLARITY AND CONFIDENCE'}
             </p>
             <h2 className={`mt-3 ${isAr ? 'font-arabic' : "font-['Viga']"} text-5xl leading-[1.1] xl:text-[3.5rem]`}>
               {isAr ? (
                 <>
                   <span className="block text-white">معرفة صغيرة.</span>
-                  <span className="block text-[#F0D9FF]">استجابة أهدأ.</span>
+                  <span className="block text-[#D2A7C8] dark:text-[#D2A7C8]">استجابة أهدأ.</span>
                 </>
               ) : (
                 <>
                   <span className="block text-white">A little knowledge.</span>
-                  <span className="block text-[#F0D9FF]">A calmer response.</span>
+                  <span className="block text-[#D2A7C8] dark:text-[#D2A7C8]">A calmer response.</span>
                 </>
               )}
             </h2>
@@ -52,7 +52,7 @@ export default function AuthLayout({ children }) {
             <ul className="mt-7 space-y-3">
               {points.map((point) => (
                 <li key={point} className="flex items-start gap-2.5 text-base font-medium text-white sm:text-lg">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#F0D9FF]" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#D2A7C8] dark:text-[#D2A7C8]" />
                   <span className="leading-relaxed">{point}</span>
                 </li>
               ))}

@@ -1,4 +1,13 @@
-import React, { useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  Suspense,
+  lazy,
+  useContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -9,7 +18,6 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion';
-import Globe from 'react-globe.gl';
 import * as THREE from 'three';
 import {
   ArrowLeft,
@@ -24,12 +32,20 @@ import { AuthContext } from '../context/AuthContext';
 import { Hero10 } from '../components/Hero10';
 import EduFanorWordmark from '../components/EduFanorWordmark';
 import ThemeToggle from '../components/ui/ThemeToggle';
+import GlobeErrorBoundary from '../components/ui/GlobeErrorBoundary';
+import GlobeFallback from '../components/ui/GlobeFallback';
 import LandingAuthActions from '../components/LandingAuthActions';
+import { isWebGLAvailable } from '../lib/webgl';
 import {
   landingDashboardLabel,
   landingDashboardPath,
   landingProfileLabel,
 } from '../lib/authNavigation';
+
+// The globe library pulls in Three.js and WebGL code, so load it lazily on the
+// client. This keeps the initial bundle small and avoids importing a renderer
+// in environments without a DOM.
+const Globe = lazy(() => import('react-globe.gl'));
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -47,28 +63,28 @@ const GLOBE_ARCS = [
     startLng: -7.5898,
     endLat: 40.7128,
     endLng: -74.006,
-    color: '#BFA2DB',
+    color: '#D2A7C8',
   },
   {
     startLat: 33.5731,
     startLng: -7.5898,
     endLat: 51.5074,
     endLng: -0.1278,
-    color: '#F3F1F5',
+    color: '#FDF8FD',
   },
   {
     startLat: 33.5731,
     startLng: -7.5898,
     endLat: 25.2048,
     endLng: 55.2708,
-    color: '#F3F1F5',
+    color: '#FDF8FD',
   },
   {
     startLat: 33.5731,
     startLng: -7.5898,
     endLat: 35.6762,
     endLng: 139.6503,
-    color: '#BFA2DB',
+    color: '#D2A7C8',
   },
 ];
 
@@ -108,27 +124,27 @@ const PREMIUM_ICON_SIZES = {
  */
 const PREMIUM_ICON_TONES = {
   lavender: {
-    dark: 'border-primary/35 bg-[linear-gradient(145deg,#BFA2DB,#18122B_55%,#BFA2DB)] shadow-pop hover:border-primary/70 hover:shadow-pop group-hover:shadow-pop',
+    dark: 'border-primary/35 bg-[linear-gradient(145deg,#A56B9F,#2E1A2E_55%,#7D4A78)] shadow-pop hover:border-primary/70 hover:shadow-pop group-hover:shadow-pop',
     glyph: 'text-lavender drop-shadow-[0_4px_18px_var(--color-primary)]',
   },
   lavenderLight:
-    'border-primary/45 bg-[linear-gradient(145deg,#BFA2DB,#BFA2DB_55%,#F3F1F5)] shadow-pop hover:border-primary/65 dark:border-primary/30 dark:bg-[linear-gradient(145deg,#BFA2DB,#18122B_55%,#BFA2DB)] dark:shadow-pop dark:hover:border-primary/65 group-hover:border-primary/55 group-hover:shadow-pop dark:group-hover:shadow-pop',
+    'border-primary/45 bg-[linear-gradient(145deg,#D2A7C8,#EAD5E9_55%,#FDF8FD)] shadow-pop hover:border-primary/65 dark:border-primary/30 dark:bg-[linear-gradient(145deg,#A56B9F,#2E1A2E_55%,#7D4A78)] dark:shadow-pop dark:hover:border-primary/65 group-hover:border-primary/55 group-hover:shadow-pop dark:group-hover:shadow-pop',
   lavenderGlyphLight:
     'text-lavender dark:text-lavender dark:drop-shadow-[0_4px_18px_var(--color-primary)]',
   green: {
-    dark: 'border-primary/35 bg-[linear-gradient(145deg,#635985,#18122B_55%,#635985)] shadow-pop hover:border-primary/70 hover:shadow-pop group-hover:shadow-pop',
+    dark: 'border-primary/35 bg-[linear-gradient(145deg,#7D4A78,#2E1A2E_55%,#563054)] shadow-pop hover:border-primary/70 hover:shadow-pop group-hover:shadow-pop',
     glyph: 'text-lavender drop-shadow-[0_4px_18px_var(--color-primary)]',
   },
   greenLight:
-    'border-primary/60 bg-[linear-gradient(145deg,#F3F1F5,#F3F1F5_55%,#F3F1F5)] shadow-pop hover:border-primary dark:border-primary/30 dark:bg-[linear-gradient(145deg,#635985,#18122B_55%,#635985)] dark:shadow-pop dark:hover:border-primary/65 group-hover:border-primary group-hover:shadow-pop dark:group-hover:shadow-pop',
+    'border-primary/60 bg-[linear-gradient(145deg,#FDF8FD,#F2E4F3_55%,#EAD5E9)] shadow-pop hover:border-primary dark:border-primary/30 dark:bg-[linear-gradient(145deg,#7D4A78,#2E1A2E_55%,#563054)] dark:shadow-pop dark:hover:border-primary/65 group-hover:border-primary group-hover:shadow-pop dark:group-hover:shadow-pop',
   greenGlyphLight:
     'text-ink-soft dark:text-lavender',
   duo: {
-    dark: 'border-on-dark/30 bg-[linear-gradient(140deg,#BFA2DB_0%,#BFA2DB_52%,#BFA2DB_100%)] shadow-pop hover:border-primary/65 hover:shadow-pop group-hover:shadow-pop',
+    dark: 'border-on-dark/30 bg-[linear-gradient(140deg,#D2A7C8_0%,#A56B9F_52%,#7D4A78_100%)] shadow-pop hover:border-primary/65 hover:shadow-pop group-hover:shadow-pop',
     glyph: 'text-lavender drop-shadow-[0_4px_18px_var(--color-primary)]',
   },
   duoLight:
-    'border-primary/50 bg-[linear-gradient(140deg,#BFA2DB_0%,#BFA2DB_100%)] shadow-pop hover:border-primary/60 dark:border-on-dark/30 dark:bg-[linear-gradient(140deg,#BFA2DB_0%,#BFA2DB_100%)] dark:shadow-pop dark:hover:border-primary/65 group-hover:border-primary/55 dark:group-hover:shadow-pop',
+    'border-primary/50 bg-[linear-gradient(140deg,#D2A7C8_0%,#EAD5E9_100%)] shadow-pop hover:border-primary/60 dark:border-on-dark/30 dark:bg-[linear-gradient(140deg,#D2A7C8_0%,#A56B9F_100%)] dark:shadow-pop dark:hover:border-primary/65 group-hover:border-primary/55 dark:group-hover:shadow-pop',
   duoGlyphLight:
     'text-ink-soft dark:text-lavender',
   brand: {
@@ -189,6 +205,7 @@ function InteractiveGlobe({ isDark, reduceMotion }) {
   const globeEl = useRef();
   const wrapRef = useRef();
   const [size, setSize] = useState(520);
+  const [webglReady] = useState(() => isWebGLAvailable());
   const [domDark, setDomDark] = useState(() => {
     if (typeof document === 'undefined') return Boolean(isDark);
     return document.documentElement.classList.contains('dark');
@@ -210,46 +227,46 @@ function InteractiveGlobe({ isDark, reduceMotion }) {
     () =>
       resolvedDark
         ? {
-            glow: '#BFA3DC',
-            innerRing: 'rgba(240,217,255,0.36)',
-            outerRing: 'rgba(191,162,219,0.34)',
-            dashRing: 'rgba(240,217,255,0.46)',
-            atmosphere: '#BFA3DC',
-            ambient: '#D8C8EE',
+            glow: '#A56B9F',
+            innerRing: 'rgba(210,167,200,0.36)',
+            outerRing: 'rgba(125,74,120,0.4)',
+            dashRing: 'rgba(242,228,243,0.42)',
+            atmosphere: '#D2A7C8',
+            ambient: '#563054',
             ambientIntensity: 1.25,
-            key: '#FFFFFF',
+            key: '#F2E4F3',
             keyIntensity: 1.35,
-            fill: '#F0D9FF',
+            fill: '#D2A7C8',
             fillIntensity: 0.7,
-            point: '#FFFFFF',
-            arcPrimary: '#F0D9FF',
-            arcSecondary: '#FFFFFF',
-            ringRgb: '240,217,255',
+            point: '#F2E4F3',
+            arcPrimary: '#D2A7C8',
+            arcSecondary: '#F2E4F3',
+            ringRgb: '210,167,200',
             globeImage: '/globe/earth-day.jpg',
-            tint: '#8C78B8',
-            emissive: '#2B2048',
+            tint: '#7D4A78',
+            emissive: '#2E1A2E',
             emissiveIntensity: 0.2,
             shininess: 0.28,
           }
         : {
-            glow: '#DFD1F0',
-            innerRing: 'rgba(68,60,104,0.3)',
-            outerRing: 'rgba(99,89,133,0.34)',
-            dashRing: 'rgba(68,60,104,0.45)',
-            atmosphere: '#BFA2DB',
-            ambient: '#F3F1F5',
+            glow: '#EAD5E9',
+            innerRing: 'rgba(125,74,120,0.3)',
+            outerRing: 'rgba(125,74,120,0.34)',
+            dashRing: 'rgba(125,74,120,0.45)',
+            atmosphere: '#D2A7C8',
+            ambient: '#FDF8FD',
             ambientIntensity: 1.15,
             key: '#FFFFFF',
             keyIntensity: 1.05,
-            fill: '#BFA2DB',
+            fill: '#D2A7C8',
             fillIntensity: 0.55,
-            point: '#635985',
-            arcPrimary: '#635985',
-            arcSecondary: '#443C68',
-            ringRgb: '99,89,133',
+            point: '#563054',
+            arcPrimary: '#7D4A78',
+            arcSecondary: '#563054',
+            ringRgb: '125,74,120',
             globeImage: '/globe/earth-day.jpg',
-            tint: '#C8B9DC',
-            emissive: '#393053',
+            tint: '#D2A7C8',
+            emissive: '#2E1A2E',
             emissiveIntensity: 0.12,
             shininess: 0.3,
           },
@@ -355,45 +372,53 @@ function InteractiveGlobe({ isDark, reduceMotion }) {
       />
 
       <div className="absolute inset-0 z-10 flex items-center justify-center">
-        <Globe
-          key={resolvedDark ? 'impact-globe-dark' : 'impact-globe-light'}
-          ref={globeEl}
-          width={size}
-          height={size}
-          backgroundColor="rgba(0,0,0,0)"
-          rendererConfig={rendererConfig}
-          onGlobeReady={setupGlobe}
-          globeImageUrl={palette.globeImage}
-          globeMaterial={globeMaterial}
-          showAtmosphere
-          atmosphereColor={palette.atmosphere}
-          atmosphereAltitude={0.2}
-          pointsData={GLOBE_POINTS}
-          pointColor={() => palette.point}
-          pointAltitude={0.045}
-          pointRadius="size"
-          pointResolution={12}
-          pointsMerge={false}
-          labelsData={GLOBE_POINTS}
-          labelText="label"
-          labelSize={0.42}
-          labelDotRadius={0.14}
-          labelColor={() => palette.point}
-          labelAltitude={0.012}
-          labelResolution={2}
-          ringsData={ringsData}
-          ringColor={() => (t) => `rgba(${palette.ringRgb},${(1 - t) * 0.72})`}
-          ringMaxRadius="maxR"
-          ringPropagationSpeed="propagationSpeed"
-          ringRepeatPeriod="repeatPeriod"
-          arcsData={arcsData}
-          arcColor="color"
-          arcStroke={0.32}
-          arcDashLength={0.34}
-          arcDashGap={0.66}
-          arcDashAnimateTime={4200}
-          arcsTransitionDuration={0}
-        />
+        {webglReady ? (
+          <GlobeErrorBoundary>
+            <Suspense fallback={<GlobeFallback />}>
+              <Globe
+                key={resolvedDark ? 'impact-globe-dark' : 'impact-globe-light'}
+                ref={globeEl}
+                width={size}
+                height={size}
+                backgroundColor="rgba(0,0,0,0)"
+                rendererConfig={rendererConfig}
+                onGlobeReady={setupGlobe}
+                globeImageUrl={palette.globeImage}
+                globeMaterial={globeMaterial}
+                showAtmosphere
+                atmosphereColor={palette.atmosphere}
+                atmosphereAltitude={0.2}
+                pointsData={GLOBE_POINTS}
+                pointColor={() => palette.point}
+                pointAltitude={0.045}
+                pointRadius="size"
+                pointResolution={12}
+                pointsMerge={false}
+                labelsData={GLOBE_POINTS}
+                labelText="label"
+                labelSize={0.42}
+                labelDotRadius={0.14}
+                labelColor={() => palette.point}
+                labelAltitude={0.012}
+                labelResolution={2}
+                ringsData={ringsData}
+                ringColor={() => (t) => `rgba(${palette.ringRgb},${(1 - t) * 0.72})`}
+                ringMaxRadius="maxR"
+                ringPropagationSpeed="propagationSpeed"
+                ringRepeatPeriod="repeatPeriod"
+                arcsData={arcsData}
+                arcColor="color"
+                arcStroke={0.32}
+                arcDashLength={0.34}
+                arcDashGap={0.66}
+                arcDashAnimateTime={4200}
+                arcsTransitionDuration={0}
+              />
+            </Suspense>
+          </GlobeErrorBoundary>
+        ) : (
+          <GlobeFallback message="3D globe not supported on this device." />
+        )}
       </div>
     </div>
   );
@@ -408,30 +433,30 @@ function LandingFooter() {
   const profileLabel = landingProfileLabel(isAr);
 
   return (
-    <footer className="relative overflow-hidden border-t border-[#BFA2DB]/60 bg-[#F3F1F5] text-[#18122B] dark:border-[#635985] dark:bg-[#18122B] dark:text-[#F3F1F5]">
+    <footer className="relative overflow-hidden border-t border-line/60 bg-scrim text-on-dark dark:border-[#7D4A78] dark:bg-[#2E1A2E] dark:text-[#F2E4F3]">
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_0%,rgba(191,162,219,0.28),transparent_45%),radial-gradient(circle_at_88%_100%,rgba(191,162,219,0.2),transparent_45%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_0%,rgba(210,167,200,0.24),transparent_45%),radial-gradient(circle_at_88%_100%,rgba(125,74,120,0.2),transparent_45%)] dark:bg-[radial-gradient(circle_at_12%_0%,rgba(191,162,219,0.28),transparent_45%),radial-gradient(circle_at_88%_100%,rgba(191,162,219,0.2),transparent_45%)]"
         aria-hidden="true"
       />
       <div className="relative mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:px-12">
         <div className="lg:col-span-5">
           <Link to="/" className="group inline-flex items-center">
-            <EduFanorWordmark className="w-36 text-[#18122B] transition-transform duration-300 group-hover:scale-[1.015] dark:text-[#F3F1F5]" />
+            <EduFanorWordmark className="w-36 text-on-dark transition-transform duration-300 group-hover:scale-[1.015] dark:text-[#F2E4F3]" />
           </Link>
 
-          <p className="mt-6 max-w-sm text-[13.5px] leading-relaxed text-[#443C68] dark:text-[#BFA2DB]">
+          <p className="mt-6 max-w-sm text-[13.5px] leading-relaxed text-on-dark/80 dark:text-[#D2A7C8]">
             {t('footer.desc')}
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#BFA2DB]/60 bg-[#F0D9FF] px-3 py-1.5 text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#18122B] dark:border-[#635985] dark:bg-[#393053] dark:text-[#F3F1F5]">
-              <span className="text-[#443C68] dark:text-[#F0D9FF]">عربي</span>
-              <span className="text-[#7F7C82] dark:text-[#635985]">/</span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-line/60 bg-surface/10 px-3 py-1.5 text-[9.5px] font-bold uppercase tracking-[0.18em] text-on-dark dark:border-[#7D4A78] dark:bg-[#563054] dark:text-[#F2E4F3]">
+              <span className="text-on-dark dark:text-[#D2A7C8]">عربي</span>
+              <span className="text-on-dark/60 dark:text-[#7D4A78]">/</span>
               <span>English</span>
             </span>
             <a
               href="mailto:support@edufanor.com"
-              className="inline-flex items-center gap-2 rounded-full border border-[#BFA2DB]/60 bg-[#F0D9FF] px-3 py-1.5 text-[11px] font-semibold text-[#18122B] transition-colors hover:border-[#443C68] hover:text-[#443C68] dark:border-[#635985] dark:bg-[#393053] dark:text-[#F3F1F5] dark:hover:border-[#F0D9FF] dark:hover:text-[#F0D9FF]"
+              className="inline-flex items-center gap-2 rounded-full border border-line/60 bg-surface/10 px-3 py-1.5 text-[11px] font-semibold text-on-dark transition-colors hover:border-lilac hover:text-lilac dark:border-[#7D4A78] dark:bg-[#563054] dark:text-[#F2E4F3] dark:hover:border-[#D2A7C8] dark:hover:text-[#D2A7C8]"
               dir="ltr"
             >
               <PremiumIcon icon={Mail} tone="amber" size="badge" surface="dark" />
@@ -442,42 +467,42 @@ function LandingFooter() {
 
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
           <div>
-              <p className={`text-base font-bold tracking-normal text-[#18122B] dark:text-[#F0D9FF] ${isAr ? 'text-lg' : 'text-[13px]'}`}>
+              <p className={`text-base font-bold tracking-normal text-on-dark dark:text-[#D2A7C8] ${isAr ? 'text-lg' : 'text-[13px]'}`}>
                 {isAr ? 'اكتشف' : 'Explore'}
             </p>
-            <nav className={`mt-3 flex flex-col gap-2.5 font-semibold text-[#443C68] dark:text-[#F3F1F5] ${isAr ? 'text-lg' : 'text-[13px]'}`}>
-              <a href="#our-impact" className="transition-colors hover:text-[#BFA2DB] dark:hover:text-[#F0D9FF]">
+            <nav className={`mt-3 flex flex-col gap-2.5 font-semibold text-on-dark/80 dark:text-[#F2E4F3] ${isAr ? 'text-lg' : 'text-[13px]'}`}>
+              <a href="#our-impact" className="transition-colors hover:text-lilac dark:hover:text-[#D2A7C8]">
                 {isAr ? 'أثرنا' : 'Our impact'}
               </a>
-              <a href="#platform" className="transition-colors hover:text-[#BFA2DB] dark:hover:text-[#F0D9FF]">
+              <a href="#platform" className="transition-colors hover:text-lilac dark:hover:text-[#D2A7C8]">
                 {isAr ? 'المنصة' : 'Platform'}
               </a>
             </nav>
           </div>
 
           <div>
-            <p className={`text-base font-bold tracking-normal text-[#18122B] dark:text-[#F0D9FF] ${isAr ? 'text-lg' : 'text-[13px]'}`}>
+            <p className={`text-base font-bold tracking-normal text-on-dark dark:text-[#D2A7C8] ${isAr ? 'text-lg' : 'text-[13px]'}`}>
               {isAr ? 'المنصة' : 'Platform'}
             </p>
-            <nav className={`mt-3 flex flex-col gap-2.5 font-semibold text-[#443C68] dark:text-[#F3F1F5] ${isAr ? 'text-lg' : 'text-[13px]'}`}>
-              <Link to="/about" className="transition-colors hover:text-[#BFA2DB] dark:hover:text-[#F0D9FF]">
+            <nav className={`mt-3 flex flex-col gap-2.5 font-semibold text-on-dark/80 dark:text-[#F2E4F3] ${isAr ? 'text-lg' : 'text-[13px]'}`}>
+              <Link to="/about" className="transition-colors hover:text-lilac dark:hover:text-[#D2A7C8]">
                 {isAr ? 'عن المنصة' : 'About'}
               </Link>
               {user ? (
                 <>
-                  <Link to={dashboardPath} className="transition-colors hover:text-[#BFA2DB] dark:hover:text-[#F0D9FF]">
+                  <Link to={dashboardPath} className="transition-colors hover:text-lilac dark:hover:text-[#D2A7C8]">
                     {dashboardLabel}
                   </Link>
-                  <Link to="/profile" className="transition-colors hover:text-[#BFA2DB] dark:hover:text-[#F0D9FF]">
+                  <Link to="/profile" className="transition-colors hover:text-lilac dark:hover:text-[#D2A7C8]">
                     {profileLabel}
                   </Link>
                 </>
               ) : (
                 <>
-                  <Link to="/login" className="transition-colors hover:text-[#BFA2DB] dark:hover:text-[#F0D9FF]">
+                  <Link to="/login" className="transition-colors hover:text-lilac dark:hover:text-[#D2A7C8]">
                     {isAr ? 'تسجيل الدخول' : 'Sign in'}
                   </Link>
-                  <Link to="/register" className="transition-colors hover:text-[#BFA2DB] dark:hover:text-[#F0D9FF]">
+                  <Link to="/register" className="transition-colors hover:text-lilac dark:hover:text-[#D2A7C8]">
                     {isAr ? 'حساب جديد' : 'Create account'}
                   </Link>
                 </>
@@ -486,15 +511,15 @@ function LandingFooter() {
           </div>
 
           <div className="col-span-2 sm:col-span-1">
-            <p className={`text-base font-bold tracking-normal text-[#18122B] dark:text-[#F0D9FF] ${isAr ? 'text-lg' : 'text-[13px]'}`}>
+            <p className={`text-base font-bold tracking-normal text-on-dark dark:text-[#D2A7C8] ${isAr ? 'text-lg' : 'text-[13px]'}`}>
               {isAr ? 'ملاحظة مسؤولة' : 'A responsible note'}
             </p>
-            <p className={`mt-3 text-[#443C68] dark:text-[#BFA2DB] ${isAr ? 'text-sm leading-[1.9]' : 'text-[11.5px] leading-relaxed'}`}>
+            <p className={`mt-3 text-on-dark/80 dark:text-[#D2A7C8] ${isAr ? 'text-sm leading-[1.9]' : 'text-[11.5px] leading-relaxed'}`}>
               {t('footer.disclaimer')}
             </p>
             <a
               href="#home"
-              className={`mt-4 inline-flex items-center gap-2 ${isAr ? 'font-arabic-display text-sm uppercase tracking-[0.18em]' : 'font-extrabold uppercase tracking-[0.18em] text-[11px] text-[#443C68] transition-colors hover:text-[#18122B] dark:text-[#F0D9FF] dark:hover:text-[#F3F1F5]'}`}
+              className={`mt-4 inline-flex items-center gap-2 ${isAr ? 'font-arabic-display text-sm uppercase tracking-[0.18em]' : 'font-extrabold uppercase tracking-[0.18em] text-[11px] text-on-dark/80 transition-colors hover:text-lilac dark:text-[#D2A7C8] dark:hover:text-[#F2E4F3]'}`}
             >
               {isAr ? 'إلى الأعلى' : 'Back to top'}
               <ArrowRight className="h-3.5 w-3.5 -rotate-90 rtl:rotate-90" />
@@ -503,8 +528,8 @@ function LandingFooter() {
         </div>
       </div>
 
-      <div className="relative border-t border-[#BFA2DB]/60 dark:border-[#635985]">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-5 py-6 text-center text-[11px] text-[#443C68] dark:text-[#BFA2DB] sm:flex-row sm:text-start sm:px-8 lg:px-12">
+      <div className="relative border-t border-line/60 dark:border-[#7D4A78]">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-5 py-6 text-center text-[11px] text-on-dark/80 dark:text-[#D2A7C8] sm:flex-row sm:text-start sm:px-8 lg:px-12">
           <p>
             © {CURRENT_YEAR} EduFanor. {isAr ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}
           </p>
@@ -596,41 +621,41 @@ export default function PublicLandingPage() {
   const onHero = !scrolled || mobileMenuOpen;
 
   const wordmarkTone = onHero
-    ? 'text-[#18122B]'
+    ? 'text-ink dark:text-on-dark'
     : 'text-ink dark:text-on-dark';
   const navIdle = onHero
-    ? 'text-[#18122B]/85 hover:bg-[#BFA2DB]/20 hover:text-[#18122B]'
+    ? 'text-ink/85 hover:bg-highlight/70 hover:text-ink dark:text-on-dark/90 dark:hover:bg-[#D2A7C8]/15 dark:hover:text-on-dark'
     : 'text-ink/75 hover:bg-ink/[0.05] hover:text-ink dark:text-on-dark/80 dark:hover:bg-surface/[0.06] dark:hover:text-on-dark';
   const navActive = onHero
-    ? 'bg-[#635985] text-[#F3F1F5] ring-1 ring-[#BFA2DB]/50'
+    ? 'bg-primary text-on-primary ring-1 ring-line-strong/60 dark:bg-primary dark:text-on-primary dark:ring-primary/50'
     : 'bg-on-dark text-ink ring-1 ring-primary/25 dark:bg-primary dark:text-on-primary dark:ring-primary/40';
   const controlTone = onHero
-    ? 'border-[#7F7C82]/25 bg-[#F3F1F5]/70 text-[#18122B] ring-1 ring-[#BFA2DB]/40 hover:border-[#635985]/50 hover:bg-[#F0D9FF]'
+    ? 'border-line bg-canvas/85 text-ink ring-1 ring-line/40 hover:border-primary/60 hover:bg-highlight dark:border-line dark:bg-surface/85 dark:text-on-dark dark:ring-line dark:hover:border-lavender dark:hover:bg-surface-2'
     : 'border-ink/10 bg-surface/70 text-ink shadow-pop ring-1 ring-ink/10 hover:border-ink/25 hover:bg-surface hover:ring-primary/40 dark:border-on-dark/15 dark:bg-surface/[0.05] dark:text-on-dark dark:shadow-pop dark:hover:bg-surface/[0.1]';
   const loginTone = onHero
-    ? 'text-[#18122B]/85 hover:bg-[#BFA2DB]/20 hover:text-[#18122B]'
+    ? 'text-ink/85 hover:bg-highlight/70 hover:text-ink'
     : 'text-ink/75 hover:bg-ink/[0.05] hover:text-ink dark:text-on-dark/80 dark:hover:bg-surface/[0.06] dark:hover:text-on-dark';
   const ctaTone = onHero
-    ? 'bg-[#F0D9FF] text-[#18122B] hover:bg-white'
+    ? 'bg-primary text-on-primary light-plum-cta hover:bg-primary-hover dark:bg-primary dark:text-on-primary dark:hover:bg-primary-hover'
     : 'bg-primary text-on-primary shadow-pop hover:bg-primary-hover dark:bg-primary dark:text-on-primary dark:hover:bg-primary-hover';
   const segWrapTone = onHero
-    ? 'border-[#7F7C82]/25 bg-[#F3F1F5]/70'
+    ? 'border-line bg-canvas/85 dark:border-line dark:bg-surface/80'
     : 'border-ink/10 bg-surface/60 dark:border-on-dark/15 dark:bg-surface/[0.05]';
   const segActiveTone = onHero
-    ? 'bg-[#635985] text-[#F3F1F5]'
+    ? 'bg-primary text-on-primary dark:bg-primary dark:text-on-primary'
     : 'bg-primary text-on-primary dark:bg-primary dark:text-on-primary';
   const segIdleTone = onHero
-    ? 'text-[#18122B]/60 hover:text-[#18122B]'
+    ? 'text-ink/70 hover:text-ink dark:text-on-dark/70 dark:hover:text-on-dark'
     : 'text-ink/60 hover:text-ink dark:text-on-dark/70 dark:hover:text-on-dark';
 
   const headerTone = mobileMenuOpen
-    ? 'border-b border-[#7F7C82]/20 bg-[#F3F1F5]/85 text-[#18122B] backdrop-blur-md'
+    ? 'border-b border-line/60 bg-canvas/92 text-ink backdrop-blur-md dark:border-line dark:bg-scrim/95 dark:text-on-dark'
     : scrolled
       ? 'border-b border-ink/[0.08] bg-on-dark/90 shadow-pop backdrop-blur-xl dark:border-on-dark/10 dark:bg-scrim/88'
-      : 'border-b border-[#7F7C82]/20 bg-[#F3F1F5]/85 text-[#18122B] backdrop-blur-md';
+      : 'border-b border-line/60 bg-canvas/92 text-ink backdrop-blur-md dark:border-line dark:bg-scrim/78 dark:text-on-dark';
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-surface text-ink transition-colors duration-500">
+    <div className="min-h-screen overflow-x-hidden bg-surface text-ink transition-colors duration-500 dark:bg-canvas">
       <a
         href="#home"
         className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-on-dark focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-ink"
@@ -729,7 +754,7 @@ export default function PublicLandingPage() {
               animate={{ opacity: 1, height: 'auto' }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="overflow-hidden border-t border-[#7F7C82]/20 bg-[#F3F1F5]/95 backdrop-blur-md lg:hidden"
+              className="overflow-hidden border-t border-line/60 bg-canvas/95 backdrop-blur-md dark:border-line dark:bg-scrim/98 lg:hidden"
             >
               <nav
                 className="mx-auto flex max-w-[1440px] flex-col gap-0.5 px-5 py-5 sm:px-8"
@@ -745,8 +770,8 @@ export default function PublicLandingPage() {
                       aria-current={active ? 'true' : undefined}
                       className={`flex items-center justify-between rounded-2xl px-4 py-3 text-[15px] font-medium transition-colors ${
                         active
-                          ? 'bg-[#635985] text-[#F3F1F5]'
-                          : 'text-[#18122B]/80 hover:bg-[#BFA2DB]/20 hover:text-[#18122B]'
+                          ? 'bg-primary text-on-primary dark:bg-primary dark:text-on-primary'
+                          : 'text-ink/80 hover:bg-highlight/70 hover:text-ink dark:text-on-dark/80 dark:hover:bg-surface-2 dark:hover:text-on-dark'
                       }`}
                     >
                       <span>{item.label}</span>
@@ -759,12 +784,12 @@ export default function PublicLandingPage() {
                   );
                 })}
 
-                <div className="mt-4 flex items-center justify-between rounded-2xl border border-[#7F7C82]/20 bg-[#F3F1F5]/70 px-4 py-2.5">
-                  <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#18122B]/70">
+                <div className="mt-4 flex items-center justify-between rounded-2xl border border-line/60 bg-canvas/85 px-4 py-2.5 dark:border-line dark:bg-surface/70">
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-ink/70 dark:text-on-dark/70">
                     {isAr ? 'اللغة' : 'Language'}
                   </span>
                   <div
-                      className="flex items-center gap-0.5 rounded-full bg-[#F3F1F5]/70 p-[3px]"
+                      className="flex items-center gap-0.5 rounded-full bg-surface-2/70 p-[3px] dark:bg-canvas/70"
                     role="group"
                     aria-label={isAr ? 'اختيار اللغة' : 'Language selector'}
                   >
@@ -773,7 +798,7 @@ export default function PublicLandingPage() {
                       onClick={() => i18n.changeLanguage('ar')}
                       aria-pressed={isAr}
                         className={`rounded-full px-3.5 py-1.5 text-[11px] font-extrabold transition-colors ${
-                          isAr ? 'bg-[#635985] text-[#F3F1F5]' : 'text-[#18122B]/60'
+                          isAr ? 'bg-primary text-on-primary dark:bg-primary dark:text-on-primary' : 'text-ink/70 dark:text-on-dark/70'
                         }`}
                     >
                       عربي
@@ -783,7 +808,7 @@ export default function PublicLandingPage() {
                       onClick={() => i18n.changeLanguage('en')}
                       aria-pressed={!isAr}
                         className={`rounded-full px-3.5 py-1.5 text-[11px] font-extrabold transition-colors ${
-                          !isAr ? 'bg-[#635985] text-[#F3F1F5]' : 'text-[#18122B]/60'
+                          !isAr ? 'bg-primary text-on-primary dark:bg-primary dark:text-on-primary' : 'text-ink/70 dark:text-on-dark/70'
                         }`}
                     >
                       EN
@@ -818,7 +843,7 @@ export default function PublicLandingPage() {
 
           {/* Subtle left-side atmospheric gradient behind text area only */}
           <div
-            className="absolute inset-0 -z-20 bg-gradient-to-r from-[#18122B]/45 via-[#18122B]/15 to-transparent"
+            className="absolute inset-0 -z-20 bg-gradient-to-r from-[#2E1A2E]/45 via-[#2E1A2E]/15 to-transparent dark:from-[#2E1A2E]/85 dark:via-[#2E1A2E]/45"
             aria-hidden="true"
           />
           <div
@@ -845,14 +870,14 @@ export default function PublicLandingPage() {
                 {isAr ? (
                   <>
                     <span className="block whitespace-nowrap">معرفة صغيرة.</span>
-                    <span className="mt-[0.12em] block whitespace-nowrap text-[#BFA2DB] drop-shadow-[0_4px_18px_var(--color-primary)]">
+                    <span className="mt-[0.12em] block whitespace-nowrap text-[#D2A7C8] dark:text-[#BFA2DB] drop-shadow-[0_4px_18px_var(--color-primary)]">
                       وثقة تُحدث فرقًا.
                     </span>
                   </>
                 ) : (
                   <>
                     <span className="block whitespace-nowrap text-white">A little knowledge.</span>
-                    <span className="mt-[0.12em] block whitespace-nowrap text-[#F0D9FF] [text-shadow:0_2px_14px_rgba(240,217,255,0.35),0_4px_18px_rgba(24,18,43,0.35)]">The confidence to act.</span>
+                    <span className="mt-[0.12em] block whitespace-nowrap text-[#D2A7C8] dark:text-[#F0D9FF] [text-shadow:0_2px_14px_rgba(210,167,200,0.35),0_4px_18px_rgba(46,26,46,0.35)] dark:[text-shadow:0_2px_14px_rgba(240,217,255,0.35),0_4px_18px_rgba(24,18,43,0.35)]">The confidence to act.</span>
                   </>
                 )}
               </motion.h1>
@@ -870,7 +895,7 @@ export default function PublicLandingPage() {
               <motion.div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link
                   to={user ? dashboardPath : '/register'}
-                  className={`group inline-flex items-center justify-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-base font-semibold text-[#18122B] shadow-lg transition-all hover:bg-[#F0D9FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 ${
+                  className={`light-plum-cta group inline-flex items-center justify-center gap-2.5 rounded-full bg-white px-7 py-3.5 text-base font-semibold text-[#2E1A2E] shadow-lg transition-all hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70 dark:bg-primary dark:text-on-primary dark:hover:bg-primary-hover ${
                     isAr ? 'font-arabic' : 'font-copy'
                   }`}
                 >
@@ -889,9 +914,11 @@ export default function PublicLandingPage() {
                 </Link>
                 <a
                   href="#our-impact"
-                  className={`group inline-flex items-center justify-center gap-2.5 rounded-full border border-white/50 bg-[#18122B]/35 px-7 py-3.5 text-base font-medium text-white backdrop-blur-md transition-all hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-dark/60 ${
-                    isAr ? 'font-arabic' : 'font-copy'
-                  }`}
+                  className={`group inline-flex items-center justify-center gap-2.5 rounded-full border px-7 py-3.5 text-base font-medium text-white backdrop-blur-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-dark/60 ${
+                    isDark
+                      ? 'border-white/50 bg-[#18122B]/35 hover:bg-white/20'
+                      : 'border-[#D2A7C8]/50 bg-[#2E1A2E]/40 hover:bg-[#563054]/55'
+                  } ${isAr ? 'font-arabic' : 'font-copy'}`}
                 >
                   {isAr ? 'اكتشف أثرنا' : 'Explore our impact'}
                   <ChevronDown className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5" />
@@ -904,10 +931,10 @@ export default function PublicLandingPage() {
         {/* Impact — the real rotating 3D globe, tied to honest outcomes. */}
         <section
           id="our-impact"
-          className="relative overflow-hidden bg-surface py-20 transition-colors duration-500 md:py-28"
+          className="relative overflow-hidden bg-surface py-20 transition-colors duration-500 dark:bg-canvas md:py-28"
         >
           <div
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_86%_18%,#BFA2DB,transparent_52%),radial-gradient(circle_at_4%_90%,#F3F1F5,transparent_46%)] dark:bg-[radial-gradient(circle_at_86%_18%,#BFA2DB,transparent_52%),radial-gradient(circle_at_4%_90%,#635985,transparent_46%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_86%_18%,#D2A7C8,transparent_52%),radial-gradient(circle_at_4%_90%,#F2E4F3,transparent_46%)] dark:bg-[radial-gradient(circle_at_86%_18%,rgba(165,107,159,0.2),transparent_52%),radial-gradient(circle_at_4%_90%,rgba(86,48,84,0.35),transparent_46%)]"
             aria-hidden="true"
           />
           <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:gap-16 lg:px-12">
@@ -960,14 +987,14 @@ export default function PublicLandingPage() {
         {/* The Platform — premium editorial cards */}
         <section
           id="platform"
-          className="relative overflow-hidden bg-on-dark py-20 transition-colors duration-500 dark:bg-scrim md:py-28 lg:py-32"
+          className="relative overflow-hidden bg-surface-2 py-20 transition-colors duration-500 dark:bg-canvas md:py-28 lg:py-32"
         >
           <div
-            className="pointer-events-none absolute -top-24 start-[10%] h-72 w-72 rounded-full bg-[radial-gradient(circle,#BFA2DB,transparent_70%)] blur-3xl"
+            className="pointer-events-none absolute -top-24 start-[10%] h-72 w-72 rounded-full bg-[radial-gradient(circle,#D2A7C8,transparent_70%)] blur-3xl dark:bg-[radial-gradient(circle,rgba(165,107,159,0.22),transparent_70%)]"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute -bottom-24 end-[8%] h-80 w-80 rounded-full bg-[radial-gradient(circle,#635985,transparent_70%)] blur-3xl"
+            className="pointer-events-none absolute -bottom-24 end-[8%] h-80 w-80 rounded-full bg-[radial-gradient(circle,#7D4A78,transparent_70%)] blur-3xl dark:bg-[radial-gradient(circle,rgba(125,74,120,0.28),transparent_70%)]"
             aria-hidden="true"
           />
           <svg
@@ -978,7 +1005,7 @@ export default function PublicLandingPage() {
           >
             <path
               d="M0 30 L35 30 L50 12 L65 48 L80 22 L95 32 L115 32 L135 14 L155 46 L175 30 L200 30"
-              stroke="#BFA2DB"
+              stroke="#D2A7C8"
               strokeWidth="1.4"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -1011,21 +1038,21 @@ export default function PublicLandingPage() {
             <div className="mt-12 grid gap-6 lg:grid-cols-12">
               <motion.article
                 {...reveal(0.08)}
-                className="group relative overflow-hidden rounded-3xl border border-primary/30 bg-primary p-8 shadow-pop transition-all duration-300 hover:-translate-y-1 hover:shadow-pop lg:col-span-7"
+                className="group relative overflow-hidden rounded-3xl border border-primary/30 bg-primary p-8 shadow-pop transition-all duration-300 hover:-translate-y-1 hover:shadow-pop dark:border-line dark:bg-surface dark:text-on-dark lg:col-span-7"
               >
                 <div className="pointer-events-none absolute -end-12 -top-12 h-40 w-40 rounded-full bg-primary/10 blur-2xl" />
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-on-primary/80">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-on-primary/80 dark:text-lavender">
                   {isAr ? 'المنصة' : 'The platform'}
                 </p>
                 <h3
-                  className={`mt-4 font-display font-bold text-on-primary ${
+                  className={`mt-4 font-display font-bold text-on-primary dark:text-on-dark ${
                     isAr ? 'text-[clamp(1.6rem,3vw,2.4rem)] leading-[1.3]' : 'text-[clamp(1.7rem,3.2vw,2.6rem)] leading-[1.1]'
                   }`}
                 >
                   {isAr ? 'تعلّم بوضوح. تدرّب بثقة. استجب بمسؤولية.' : 'Learn clearly. Practice confidently. Respond responsibly.'}
                 </h3>
                 <p
-                  className={`mt-4 max-w-2xl text-[15px] text-on-primary/80 ${
+                  className={`mt-4 max-w-2xl text-[15px] text-on-primary/80 dark:text-on-dark/80 ${
                     isAr ? 'font-arabic leading-[1.9]' : 'leading-[1.75]'
                   }`}
                 >
@@ -1038,18 +1065,18 @@ export default function PublicLandingPage() {
               <div className="flex flex-col gap-6 lg:col-span-5">
                 <motion.article
                   {...reveal(0.12)}
-                  className="group relative overflow-hidden rounded-3xl border border-primary bg-primary p-7 shadow-pop transition-all duration-300 hover:-translate-y-1 hover:shadow-pop"
+                  className="group relative overflow-hidden rounded-3xl border border-primary bg-primary p-7 shadow-pop transition-all duration-300 hover:-translate-y-1 hover:shadow-pop dark:border-line-strong dark:bg-surface-2"
                 >
                   <div className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full bg-primary-hover/30 blur-2xl" />
                   <h3
-                    className={`font-display font-bold text-on-primary ${
+                    className={`font-display font-bold text-on-primary dark:text-on-dark ${
                       isAr ? 'text-xl leading-[1.4]' : 'text-2xl leading-[1.1]'
                     }`}
                   >
                     {isAr ? 'تعلّم بخطوات واضحة' : 'Learn in clear steps'}
                   </h3>
                   <p
-                    className={`mt-3 text-[14px] text-on-primary/80 ${
+                    className={`mt-3 text-[14px] text-on-primary/80 dark:text-on-dark/80 ${
                       isAr ? 'font-arabic leading-[1.85]' : 'leading-[1.7]'
                     }`}
                   >
@@ -1061,18 +1088,18 @@ export default function PublicLandingPage() {
 
                 <motion.article
                   {...reveal(0.16)}
-                  className="group relative overflow-hidden rounded-3xl border border-primary bg-primary p-7 text-on-primary shadow-pop transition-all duration-300 hover:-translate-y-1 hover:shadow-pop"
+                  className="group relative overflow-hidden rounded-3xl border border-primary bg-primary p-7 text-on-primary shadow-pop transition-all duration-300 hover:-translate-y-1 hover:shadow-pop dark:border-[#7D4A78] dark:bg-[#7D4A78] dark:text-on-dark"
                 >
                   <div className="pointer-events-none absolute -end-8 -top-8 h-28 w-28 rounded-full bg-surface/10 blur-2xl" />
                   <h3
-                    className={`font-display font-bold text-on-primary ${
+                    className={`font-display font-bold text-on-primary dark:text-on-dark ${
                       isAr ? 'text-xl leading-[1.4]' : 'text-2xl leading-[1.1]'
                     }`}
                   >
                     {isAr ? 'اختبر معرفتك وطوّر مهاراتك' : 'Test your knowledge and grow'}
                   </h3>
                   <p
-                    className={`mt-3 text-[14px] text-on-primary/85 ${
+                    className={`mt-3 text-[14px] text-on-primary/85 dark:text-on-dark/85 ${
                       isAr ? 'font-arabic leading-[1.85]' : 'leading-[1.7]'
                     }`}
                   >
@@ -1089,20 +1116,20 @@ export default function PublicLandingPage() {
         <section
           ref={missionRef}
           id="our-mission"
-          className="relative isolate overflow-hidden bg-[#49305D] py-20 text-[#FCFAFF] transition-colors duration-500 md:py-24 lg:py-28"
+          className="relative isolate overflow-hidden bg-[#F2E4F3] py-20 text-[#2E1A2E] transition-colors duration-500 dark:bg-[#2E1A2E] dark:text-[#F2E4F3] md:py-24 lg:py-28"
         >
           <div
-            className="pointer-events-none absolute inset-0 -z-30 bg-[linear-gradient(118deg,#49305D_0%,#3D2852_52%,#49305D_100%)]"
+            className="pointer-events-none absolute inset-0 -z-30 bg-[linear-gradient(118deg,#F2E4F3_0%,#EAD5E9_52%,#FDF8FD_100%)] dark:bg-[linear-gradient(118deg,#2E1A2E_0%,#563054_52%,#2E1A2E_100%)]"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute inset-0 -z-30 bg-[linear-gradient(100deg,rgba(61,40,82,0.25)_0%,transparent_42%,rgba(138,107,190,0.20)_100%)]"
+            className="pointer-events-none absolute inset-0 -z-30 bg-[linear-gradient(100deg,rgba(86,48,84,0.12)_0%,transparent_42%,rgba(165,107,159,0.16)_100%)] dark:bg-[linear-gradient(100deg,rgba(86,48,84,0.25)_0%,transparent_42%,rgba(165,107,159,0.2)_100%)]"
             aria-hidden="true"
           />
           <motion.svg
             viewBox="0 0 1200 800"
             preserveAspectRatio="xMidYMid slice"
-            className="pointer-events-none absolute inset-0 -z-20 h-full w-full text-[#8A6BBE] opacity-[0.08] sm:opacity-[0.13]"
+            className="pointer-events-none absolute inset-0 -z-20 h-full w-full text-[#A56B9F] opacity-[0.08] dark:text-[#D2A7C8] sm:opacity-[0.13]"
             style={{
               maskImage: 'linear-gradient(125deg, #000 0%, rgba(0,0,0,0.50) 38%, rgba(0,0,0,0.12) 72%, transparent 100%)',
               WebkitMaskImage: 'linear-gradient(125deg, #000 0%, rgba(0,0,0,0.50) 38%, rgba(0,0,0,0.12) 72%, transparent 100%)',
@@ -1121,30 +1148,30 @@ export default function PublicLandingPage() {
             <rect x="-120" y="-80" width="1440" height="960" fill="url(#mission-hexagons)" />
           </motion.svg>
           <motion.div
-            className="pointer-events-none absolute -end-24 top-[10%] -z-10 h-[22rem] w-[22rem] rounded-full bg-[#8A6BBE]/15 blur-[120px] sm:h-[32rem] sm:w-[32rem]"
+            className="pointer-events-none absolute -end-24 top-[10%] -z-10 h-[22rem] w-[22rem] rounded-full bg-[#A56B9F]/15 blur-[120px] dark:bg-[#A56B9F]/15 sm:h-[32rem] sm:w-[32rem]"
             animate={reduceMotion ? undefined : { x: [0, 26, 0], y: [0, -18, 0], opacity: [0.1, 0.18, 0.1] }}
             transition={reduceMotion ? undefined : { duration: 22, repeat: Infinity, ease: 'easeInOut' }}
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-t from-[#3D2852]/70 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-t from-[#EAD5E9]/80 to-transparent dark:from-[#2E1A2E]/75"
             aria-hidden="true"
           />
 
           <div className="relative mx-auto grid w-full max-w-none grid-cols-1 items-center gap-14 px-5 sm:px-8 lg:w-[92%] lg:max-w-[1800px] lg:grid-cols-[minmax(0,48fr)_minmax(0,45fr)] lg:gap-[5%] lg:px-0 2xl:w-[90%]">
             <div className="min-w-0">
               <motion.div {...missionEnter(0)} className="flex items-center gap-4">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E9E0F5]/25 text-[11px] font-extrabold tracking-[0.08em] text-[#E9B9C8]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#D2A7C8]/60 text-[11px] font-extrabold tracking-[0.08em] text-[#7D4A78] dark:border-[#D2A7C8]/35 dark:text-[#D2A7C8]">
                   03
                 </span>
-                <span className="h-px w-14 bg-gradient-to-r from-[#8A6BBE] to-transparent" aria-hidden="true" />
-                <span className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#E9E0F5]/70">
+                <span className="h-px w-14 bg-gradient-to-r from-[#A56B9F] to-transparent dark:from-[#D2A7C8]" aria-hidden="true" />
+                <span className="text-[11px] font-extrabold uppercase tracking-[0.24em] text-[#563054] dark:text-[#D2A7C8]">
                   {isAr ? 'رسالتنا' : 'Our mission'}
                 </span>
               </motion.div>
 
               <h2
-                className={`mt-7 max-w-2xl font-copy font-bold tracking-[-0.035em] text-[#FCFAFF] ${
+                className={`mt-7 max-w-2xl font-copy font-bold tracking-[-0.035em] text-[#2E1A2E] dark:text-[#F2E4F3] ${
                   isAr
                     ? 'text-[clamp(2rem,4.6vw,3.5rem)] leading-[1.3]'
                     : 'text-[clamp(2.1rem,4.8vw,3.6rem)] leading-[1.08]'
@@ -1153,25 +1180,25 @@ export default function PublicLandingPage() {
                 {isAr ? (
                   <>
                     <motion.span {...missionEnter(1)} className="block">الدقائق الأولى</motion.span>
-                    <motion.span {...missionEnter(2)} className="block font-arabic italic text-[#E9E0F5]">
+                    <motion.span {...missionEnter(2)} className="block font-arabic italic text-[#7D4A78] dark:text-[#D2A7C8]">
                       مهمة.
                     </motion.span>
                     <motion.span {...missionEnter(3)} className="mt-5 block sm:mt-6">كن مستعدًا لإحداث</motion.span>
-                    <motion.span {...missionEnter(4)} className="block text-[#E9E0F5]">فرق.</motion.span>
+                    <motion.span {...missionEnter(4)} className="block text-[#7D4A78] dark:text-[#D2A7C8]">فرق.</motion.span>
                   </>
                 ) : (
                   <>
                     <motion.span {...missionEnter(1)} className="block">The first minutes</motion.span>
-                    <motion.span {...missionEnter(2)} className="block italic text-[#E9E0F5]">matter.</motion.span>
+                    <motion.span {...missionEnter(2)} className="block italic text-[#7D4A78] dark:text-[#D2A7C8]">matter.</motion.span>
                     <motion.span {...missionEnter(3)} className="mt-5 block sm:mt-6">Be ready to</motion.span>
-                    <motion.span {...missionEnter(4)} className="block text-[#E9E0F5]">make a difference.</motion.span>
+                    <motion.span {...missionEnter(4)} className="block text-[#7D4A78] dark:text-[#D2A7C8]">make a difference.</motion.span>
                   </>
                 )}
               </h2>
 
               <motion.p
                 {...missionEnter(5)}
-                className={`mt-6 max-w-[36rem] text-[15px] text-[#E9E0F5]/80 md:text-base ${
+                className={`mt-6 max-w-[36rem] text-[15px] text-[#563054]/85 dark:text-[#F2E4F3]/80 md:text-base ${
                   isAr ? 'font-arabic leading-[1.95]' : 'leading-[1.85]'
                 }`}
               >
@@ -1188,10 +1215,10 @@ export default function PublicLandingPage() {
             >
               <motion.div style={{ y: reduceMotion ? 0 : missionImageParallax }} className="relative">
                 <div
-                  className="absolute -inset-5 -z-20 rounded-[3rem] bg-[#8A6BBE]/10 blur-3xl"
+                  className="absolute -inset-5 -z-20 rounded-[3rem] bg-[#D2A7C8]/20 blur-3xl"
                   aria-hidden="true"
                 />
-                <div className="relative overflow-hidden rounded-[1.75rem] border border-[#FCFAFF]/15 bg-[#3D2852] shadow-[0_32px_80px_-32px_rgba(18,10,30,0.8)] transition-shadow duration-700 group-hover:shadow-[0_40px_92px_-30px_rgba(18,10,30,0.88)]">
+                <div className="relative overflow-hidden rounded-[1.75rem] border border-[#D2A7C8]/45 bg-[#FDF8FD] shadow-[0_32px_80px_-32px_rgba(46,26,46,0.24)] transition-shadow duration-700 group-hover:shadow-[0_40px_92px_-30px_rgba(46,26,46,0.32)] dark:border-[#7D4A78]/60 dark:bg-[#563054] dark:shadow-[0_32px_80px_-32px_rgba(46,26,46,0.8)] dark:group-hover:shadow-[0_40px_92px_-30px_rgba(46,26,46,0.88)]">
                   <div className="relative aspect-[9/10] w-full overflow-hidden sm:aspect-[20/21]">
                     <motion.img
                       src="/cpr.jpg"
@@ -1207,7 +1234,7 @@ export default function PublicLandingPage() {
                       className="h-full w-full object-cover object-[center_45%] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                     />
                     <div
-                      className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(233,224,245,0.06)_0%,transparent_38%,rgba(18,10,30,0.18)_100%)]"
+                      className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(242,228,243,0.06)_0%,transparent_38%,rgba(46,26,46,0.18)_100%)] dark:bg-[linear-gradient(180deg,rgba(242,228,243,0.06)_0%,transparent_38%,rgba(46,26,46,0.3)_100%)]"
                       aria-hidden="true"
                     />
                   </div>
@@ -1221,9 +1248,9 @@ export default function PublicLandingPage() {
         <Hero10 id="about" isAr={isAr} />
 
         {/* Final CTA — midnight ink with pastel glow. */}
-        <section className="relative overflow-hidden bg-[#F3F1F5] px-5 py-20 text-[#18122B] transition-colors duration-500 sm:px-8 md:py-28 lg:px-12 dark:bg-[#18122B] dark:text-[#F3F1F5]">
+        <section id="final-cta" className="relative overflow-hidden bg-gradient-to-br from-canvas via-surface-2 to-highlight px-5 py-20 text-ink transition-colors duration-500 sm:px-8 md:py-28 lg:px-12 dark:bg-canvas dark:from-canvas dark:via-canvas dark:to-canvas dark:text-[#F2E4F3]">
           <div
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_76%_22%,rgba(191,162,219,0.3),transparent_52%),radial-gradient(circle_at_10%_90%,rgba(191,162,219,0.2),transparent_46%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_76%_22%,rgba(210,167,200,0.32),transparent_52%),radial-gradient(circle_at_10%_90%,rgba(165,107,159,0.18),transparent_46%)] dark:bg-[radial-gradient(circle_at_76%_22%,rgba(165,107,159,0.24),transparent_52%),radial-gradient(circle_at_10%_90%,rgba(86,48,84,0.34),transparent_46%)]"
             aria-hidden="true"
           />
           <div className="pointer-events-none absolute -bottom-12 start-0 w-full" aria-hidden="true">
@@ -1240,7 +1267,7 @@ export default function PublicLandingPage() {
                 lengthAdjust="spacingAndGlyphs"
                 fontSize="170"
                 fill="currentColor"
-                className="font-display font-semibold text-[#BFA2DB]/[0.35] dark:text-[#635985]/50"
+                className="font-display font-semibold text-[#D2A7C8]/[0.42] dark:text-[#7D4A78]/50"
               >
                 EduFanor
               </text>
@@ -1250,7 +1277,7 @@ export default function PublicLandingPage() {
             <div>
               <motion.h2
                 {...reveal(0.06)}
-                className={`mt-5 max-w-2xl font-display font-semibold tracking-[-0.02em] text-[#18122B] dark:text-[#F3F1F5] ${
+                className={`mt-5 max-w-2xl font-display font-semibold tracking-[-0.02em] text-ink dark:text-[#F2E4F3] ${
                   isAr
                     ? 'font-arabic text-[clamp(1.95rem,4.6vw,3.6rem)] leading-[1.32]'
                     : 'text-[clamp(1.9rem,4.8vw,3.8rem)] leading-[1.04]'
@@ -1260,13 +1287,13 @@ export default function PublicLandingPage() {
                   <>
                     درس واحد اليوم.
                     <br />
-                    <span className="text-[#443C68] dark:text-[#F0D9FF]">واستجابة أهدأ غدًا.</span>
+                    <span className="text-ink-soft dark:text-[#D2A7C8]">واستجابة أهدأ غدًا.</span>
                   </>
                 ) : (
                   <>
                     One lesson today.
                     <br />
-                    <span className="italic text-[#443C68] dark:text-[#F0D9FF]">A calmer response tomorrow.</span>
+                    <span className="italic text-ink-soft dark:text-[#D2A7C8]">A calmer response tomorrow.</span>
                   </>
                 )}
               </motion.h2>
@@ -1274,7 +1301,7 @@ export default function PublicLandingPage() {
             <motion.div {...reveal(0.14)} className="shrink-0">
               <Link
                 to={user ? dashboardPath : '/register'}
-                className="group inline-flex h-12 items-center gap-3 rounded-full bg-[#F0D9FF] px-7 text-[12.5px] font-extrabold uppercase tracking-[0.12em] text-[#18122B] shadow-[0_26px_66px_-26px_rgba(99,89,133,0.5),inset_0_1px_0_rgba(243,241,245,0.5)] ring-1 ring-[#BFA2DB] transition-all duration-300 hover:-translate-y-1 hover:bg-[#F0D9FF] hover:ring-[#443C68] dark:bg-[#F0D9FF] dark:text-[#18122B] dark:ring-[#635985] dark:hover:ring-[#F0D9FF]"
+                className="light-plum-cta group inline-flex h-12 items-center gap-3 rounded-full bg-primary px-7 text-[12.5px] font-extrabold uppercase tracking-[0.12em] text-on-primary shadow-[0_26px_66px_-26px_rgba(86,48,84,0.5),inset_0_1px_0_rgba(253,248,253,0.35)] ring-1 ring-line-strong transition-all duration-300 hover:-translate-y-1 hover:bg-primary-hover hover:ring-lavender dark:bg-[#A56B9F] dark:text-[#2E1A2E] dark:ring-[#7D4A78] dark:hover:bg-[#D2A7C8] dark:hover:ring-[#D2A7C8] dark:shadow-[0_26px_66px_-26px_rgba(46,26,46,0.55),inset_0_1px_0_rgba(242,228,243,0.22)]"
               >
                 {user ? dashboardLabel : isAr ? 'ابدأ التعلّم الآن' : 'Start learning now'}
                 {isAr ? (

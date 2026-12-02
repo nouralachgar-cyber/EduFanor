@@ -57,8 +57,8 @@ export function Hero10({ id, isAr = false }) {
   const supporting = isAr ? 'المعرفة هي الخطوة الأولى نحو إحداث فرق.' : 'Knowledge is the first step towards making a difference.'
 
   const fontClass = isAr ? 'font-arabic' : 'font-inter'
-  const headingGradient = 'bg-gradient-to-r from-[#18122B] via-[#443C68] to-[#18122B] bg-clip-text text-transparent dark:from-[#F3F1F5] dark:via-[#F0D9FF] dark:to-[#BFA2DB]'
-  const accentGradient = 'bg-gradient-to-r from-[#443C68] via-[#18122B] to-[#443C68] bg-clip-text text-transparent dark:from-[#F0D9FF] dark:via-[#BFA2DB] dark:to-[#F3F1F5]'
+  const headingGradient = 'bg-gradient-to-r from-[#2E1A2E] via-[#563054] to-[#2E1A2E] bg-clip-text text-transparent dark:from-[#F2E4F3] dark:via-[#D2A7C8] dark:to-[#A56B9F]'
+  const accentGradient = 'bg-gradient-to-r from-[#563054] via-[#2E1A2E] to-[#563054] bg-clip-text text-transparent dark:from-[#D2A7C8] dark:via-[#A56B9F] dark:to-[#F2E4F3]'
   const dir = isAr ? -1 : 1
 
   const reveal = (delay) => ({

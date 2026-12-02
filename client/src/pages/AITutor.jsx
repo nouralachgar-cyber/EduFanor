@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams, Link } from 'react-router-dom';
+import { useTheme } from '../context/ThemeContext';
 import {
   Bot,
   Sparkles,
@@ -81,6 +82,7 @@ function storeChatHistory(messages) {
 
 export default function AITutor() {
   const { t, i18n } = useTranslation();
+  const { isDark } = useTheme();
   const isAr = i18n.language === 'ar';
   const lang = isAr ? 'ar' : 'en';
   const [searchParams, setSearchParams] = useSearchParams();
@@ -106,7 +108,9 @@ export default function AITutor() {
             className="pointer-events-none absolute inset-0 opacity-70"
             style={{
               background:
-                'radial-gradient(circle at 88% 10%, #BFA2DB, transparent 46%), radial-gradient(circle at 4% 100%, #BFA2DB, transparent 52%)',
+                isDark
+                  ? 'radial-gradient(circle at 88% 10%, #BFA2DB, transparent 46%), radial-gradient(circle at 4% 100%, #BFA2DB, transparent 52%)'
+                  : 'radial-gradient(circle at 88% 10%, #D2A7C8, transparent 46%), radial-gradient(circle at 4% 100%, #EAD5E9, transparent 52%)',
             }}
             aria-hidden="true"
           />
@@ -251,11 +255,20 @@ function ChatPanel({ isAr, lang, t }) {
           storeChatHistory(next.filter((item) => item.local !== true));
           return next;
         });
-      } catch (error) {
+      } catch {
         setMessages((previous) => {
           const next = previous
             .filter((item) => item.role !== 'pending')
-            .concat([{ id: `e${Date.now()}`, role: 'assistant', content: localizeAiError(error, isAr), error: true }]);
+            .concat([
+              {
+                id: `e${Date.now()}`,
+                role: 'assistant',
+                content: t('ai.chat.unavailable', {
+                  defaultValue: 'The AI Tutor is currently unavailable. Please try again later.',
+                }),
+                error: true,
+              },
+            ]);
           storeChatHistory(next.filter((item) => item.local !== true));
           return next;
         });
@@ -264,7 +277,7 @@ function ChatPanel({ isAr, lang, t }) {
         window.setTimeout(() => inputRef.current?.focus(), 60);
       }
     },
-    [busy, messages, lang, isAr]
+    [busy, messages, lang, t]
   );
 
   const retry = (index) => {
@@ -391,6 +404,12 @@ function ChatPanel({ isAr, lang, t }) {
             </button>
           ))}
         </div>
+        <p className="rounded-lg bg-caution-soft/60 px-2 py-2 text-center text-xs leading-relaxed text-caution-ink dark:bg-caution-soft/20 dark:text-caution-ink">
+          {t('ai.chat.disclaimer', {
+            defaultValue:
+              '⚠️ Disclaimer: EduFanor AI is for educational purposes only. It does not replace professional medical advice. In a real emergency, call 15 / 911 immediately.',
+          })}
+        </p>
         <form
           onSubmit={(event) => {
             event.preventDefault();

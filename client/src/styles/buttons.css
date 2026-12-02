@@ -4,15 +4,25 @@
   --ui-btn-height-compact: 2.375rem;
   --ui-btn-padding-inline: 1.125rem;
   --ui-btn-gap: 0.5rem;
-  --ui-btn-shadow: 0 6px 18px -10px rgba(24, 18, 43, 0.45);
-  --ui-btn-shadow-hover: 0 10px 24px -12px rgba(24, 18, 43, 0.55);
-  --ui-btn-ring: 0 0 0 3px rgba(191, 162, 219, 0.32);
+  --ui-btn-shadow: 0 6px 18px -10px rgba(46, 26, 46, 0.4);
+  --ui-btn-shadow-hover: 0 10px 24px -12px rgba(46, 26, 46, 0.5);
+  --ui-btn-ring: 0 0 0 3px rgba(165, 107, 159, 0.3);
 }
 
 .dark {
-  --ui-btn-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.65);
-  --ui-btn-shadow-hover: 0 12px 28px -12px rgba(0, 0, 0, 0.75);
-  --ui-btn-ring: 0 0 0 3px rgba(191, 162, 219, 0.28);
+  --ui-btn-shadow: 0 8px 22px -10px rgba(46, 26, 46, 0.78);
+  --ui-btn-shadow-hover: 0 12px 28px -12px rgba(46, 26, 46, 0.88);
+  --ui-btn-ring: 0 0 0 3px rgba(210, 167, 200, 0.28);
+}
+
+html:not(.dark) :where(.app-shell, .admin-shell)
+  :is(a[class~="btn-primary"], a[class~="bg-primary"], a[class~="bg-accent"], button[class~="bg-primary"], button[class~="bg-accent"]) {
+  background-image: linear-gradient(120deg, #A56B9F 0%, #7D4A78 56%, #563054 100%);
+}
+
+html:not(.dark) :where(.app-shell, .admin-shell)
+  :is(a[class~="btn-primary"], a[class~="bg-primary"], a[class~="bg-accent"], button[class~="bg-primary"], button[class~="bg-accent"]):hover:not(:disabled):not([aria-disabled="true"]) {
+  background-image: linear-gradient(120deg, #7D4A78 0%, #563054 100%);
 }
 
 @keyframes edufanor-button-spin {
@@ -295,6 +305,16 @@
   border-right-color: transparent;
   border-radius: 999px;
   animation: edufanor-button-spin 0.7s linear infinite;
+}
+
+html.dark :where(.app-shell, .admin-shell)
+  :is(a[class~="btn-primary"], a[class~="bg-primary"], a[class~="bg-accent"], button[class~="bg-primary"], button[class~="bg-accent"]) {
+  background-image: linear-gradient(120deg, #A56B9F, #D2A7C8);
+}
+
+html.dark :where(.app-shell, .admin-shell)
+  :is(a[class~="btn-primary"], a[class~="bg-primary"], a[class~="bg-accent"], button[class~="bg-primary"], button[class~="bg-accent"]):hover:not(:disabled):not([aria-disabled="true"]) {
+  background-image: linear-gradient(120deg, #D2A7C8, #A56B9F);
 }
 
 :where(.app-shell) :is(.admin-nav-link, header nav a, aside nav a, nav[aria-label] a) {

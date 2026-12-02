@@ -139,7 +139,9 @@ export default function About() {
             className="pointer-events-none absolute inset-0 opacity-70"
             style={{
               background:
-                'radial-gradient(circle at 90% 8%, #BFA2DB, transparent 46%), radial-gradient(circle at 4% 100%, #F3F1F5, transparent 52%)',
+                isDark
+                  ? 'radial-gradient(circle at 90% 8%, #BFA2DB, transparent 46%), radial-gradient(circle at 4% 100%, #F3F1F5, transparent 52%)'
+                  : 'radial-gradient(circle at 90% 8%, #D2A7C8, transparent 46%), radial-gradient(circle at 4% 100%, #F2E4F3, transparent 52%)',
             }}
             aria-hidden="true"
           />

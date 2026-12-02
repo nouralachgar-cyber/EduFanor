@@ -1,28 +1,37 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import * as THREE from 'three';
+import { isWebGLAvailable } from '../../lib/webgl';
 
 const FirstAidKit3D = ({ isDark, reduceMotion }) => {
   // ALL hook declarations at top level - called in same order on every render
   const containerRef = useRef(null);
   const clock = useRef(0);
   const animationRef = useRef(null);
+  const [failed, setFailed] = useState(() => !isWebGLAvailable());
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || failed) return;
 
     const container = containerRef.current;
     if (!container) return;
 
     // === Color scheme ===
-    const ambientColor = isDark ? '#BFA2DB' : '#F3F1F5';
-    const keyLightColor = isDark ? '#F0D9FF' : '#F3F1F5';
-    const crossColor = isDark ? '#F3F1F5' : '#443C68';
+    const ambientColor = isDark ? '#BFA2DB' : '#FDF8FD';
+    const keyLightColor = isDark ? '#F0D9FF' : '#FDF8FD';
+    const crossColor = isDark ? '#F3F1F5' : '#563054';
 
     // === Three.js setup ===
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-    });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+      });
+    } catch (error) {
+      console.error('FirstAidKit3D could not create a WebGL renderer:', error);
+      setFailed(true);
+      return;
+    }
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -58,7 +67,7 @@ const FirstAidKit3D = ({ isDark, reduceMotion }) => {
     const kitBody = new THREE.Mesh(
       new THREE.BoxGeometry(1.9, 1.1, 0.7),
       new THREE.MeshStandardMaterial({
-        color: isDark ? '#443C68' : '#F3F1F5',
+        color: isDark ? '#443C68' : '#FDF8FD',
         roughness: 0.35,
         metalness: 0.02,
       })
@@ -72,7 +81,7 @@ const FirstAidKit3D = ({ isDark, reduceMotion }) => {
     const lid = new THREE.Mesh(
       new THREE.BoxGeometry(1.9, 0.08, 0.7),
       new THREE.MeshStandardMaterial({
-        color: isDark ? '#635985' : '#BFA2DB',
+        color: isDark ? '#635985' : '#D2A7C8',
         roughness: 0.5,
         metalness: 0.02,
       })
@@ -112,7 +121,7 @@ const FirstAidKit3D = ({ isDark, reduceMotion }) => {
     for (let i = 0; i < 3; i++) {
       const bandage = new THREE.Mesh(
         new THREE.CylinderGeometry(0.03 + i * 0.02, 0.05 + i * 0.02, 0.45 + i * 0.08, 6),
-        new THREE.MeshStandardMaterial({ color: isDark ? '#635985' : '#BFA2DB', roughness: 0.95, metalness: 0.0 })
+        new THREE.MeshStandardMaterial({ color: isDark ? '#635985' : '#D2A7C8', roughness: 0.95, metalness: 0.0 })
       );
       bandage.position.set((i - 1) * 0.35, -0.1 + i * 0.03, 0.1);
       bandage.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.25;
@@ -194,7 +203,15 @@ const FirstAidKit3D = ({ isDark, reduceMotion }) => {
         container.removeChild(renderer.domElement);
       }
     };
-  }, [reduceMotion, isDark]);
+  }, [reduceMotion, isDark, failed]);
+
+  if (failed) {
+    return (
+      <div className="flex h-full min-h-[220px] w-full items-center justify-center text-center text-xs text-muted dark:text-gray-500">
+        3D content is not supported on this device.
+      </div>
+    );
+  }
 
   return null;
 };
