@@ -943,7 +943,7 @@ export default function AdminLessonEditor() {
         onClose={() => setAiPreview(null)}
         wide
         title={aiPreview?.kind === 'titles' ? t('admin.editor.aiTitlesTitle') : t('admin.editor.aiParagraphTitle')}
-        subtitle={aiPreview?.model ? `Grok · ${aiPreview.model}` : 'Grok'}
+        subtitle={aiPreview?.model ? `Groq · ${aiPreview.model}` : 'Groq'}
         icon={<Sparkles className="h-4 w-4 text-lavender" />}
       >
         {aiPreview?.kind === 'titles' && (

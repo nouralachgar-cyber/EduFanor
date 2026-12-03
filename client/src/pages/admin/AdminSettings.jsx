@@ -315,7 +315,7 @@ export default function AdminSettings() {
               <p className="mt-1 text-[10px] leading-relaxed text-ink-soft">
                 {aiStatus.checked
                   ? aiStatus.ok
-                    ? `${t('admin.settings.aiModel')}: Grok · ${aiStatus.model}`
+                    ? `${t('admin.settings.aiModel')}: Groq · ${aiStatus.model}`
                     : aiStatus.message || t('admin.settings.aiOffHint')
                   : t('admin.settings.aiCheckHint')}
               </p>

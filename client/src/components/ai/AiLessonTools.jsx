@@ -182,7 +182,7 @@ export default function AiLessonTools({ lessonId, courseTitle = '', title = '', 
           open={Boolean(mode)}
           onClose={() => setMode(null)}
           title={mode === 'explain' ? (isAr ? 'شرح الدرس بالذكاء الاصطناعي' : 'AI lesson explanation') : isAr ? 'ملخص الدرس الذكي' : 'AI study summary'}
-          subtitle={isAr ? 'إجابة مبنية على محتوى هذا الدرس - مولدة بواسطة Grok' : 'Grounded in this lesson content - powered by Grok'}
+          subtitle={isAr ? 'إجابة مبنية على محتوى هذا الدرس - مولدة بواسطة Groq' : 'Grounded in this lesson content - powered by Groq'}
           icon={<Sparkles className="h-4 w-4" />}
         >
           <div className="space-y-4" dir={isAr ? 'rtl' : 'ltr'}>
@@ -227,7 +227,7 @@ export default function AiLessonTools({ lessonId, courseTitle = '', title = '', 
                 <AiMarkdown content={answer.content} />
                 <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-                    Powered by {answer.model ? `Grok · ${answer.model}` : 'Grok'}
+                    Powered by {answer.model ? `Groq · ${answer.model}` : 'Groq'}
                   </span>
                   <button
                     type="button"

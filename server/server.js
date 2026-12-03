@@ -2,6 +2,9 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const path = require('path');
+
+dotenv.config();
+
 const connectDB = require('./config/db.js');
 const authRoutes = require('./routes/authRoutes.js');
 const courseRoutes = require('./routes/courseRoutes.js');
@@ -11,8 +14,6 @@ const certificateRoutes = require('./routes/certificateRoutes.js');
 const achievementRoutes = require('./routes/achievementRoutes.js');
 const adminRoutes = require('./routes/adminRoutes.js');
 const aiRoutes = require('./routes/aiRoutes.js');
-
-dotenv.config();
 
 const app = express();
 

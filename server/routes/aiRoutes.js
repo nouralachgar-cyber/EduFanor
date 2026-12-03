@@ -1,8 +1,21 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const { protect, adminOnly } = require('../middleware/authMiddleware');
 const { rateLimit } = require('../middleware/rateLimit');
 const ai = require('../controllers/aiController');
+
+router.use((req, res, next) => {
+  const incoming =
+    typeof req.headers['x-request-id'] === 'string' ? req.headers['x-request-id'].slice(0, 100) : '';
+  req.aiRequestId =
+    incoming ||
+    (typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : crypto.randomBytes(16).toString('hex'));
+  res.setHeader('X-Request-Id', req.aiRequestId);
+  return next();
+});
 
 router.get('/health', protect, ai.aiHealth);
 

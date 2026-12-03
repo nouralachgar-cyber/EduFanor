@@ -1,14 +1,13 @@
 const axios = require('axios');
 
-const GROK_API_BASE = 'https://api.x.ai/v1';
+const AI_API_BASE = (process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
 const REQUEST_TIMEOUT_MS = 90 * 1000;
 
 const MODEL_CANDIDATES = [
-  'grok-4-fast-non-reasoning',
-  'grok-4-fast-reasoning',
-  'grok-4',
-  'grok-3',
-  'grok-2-1212',
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+  'qwen/qwen3.8-27b',
+  'allam-2-7b',
 ];
 
 class AiServiceError extends Error {
@@ -20,19 +19,68 @@ class AiServiceError extends Error {
   }
 }
 
-const apiKey = () => (process.env.GROK_API_KEY || '').trim();
+const apiKey = () => (process.env.GROQ_API_KEY || '').trim();
+
+const apiKeySource = () => (apiKey() ? 'GROQ_API_KEY' : null);
 
 const isConfigured = () => Boolean(apiKey());
+
+if (isConfigured()) {
+  console.log(`[ai] Groq API key loaded from ${apiKeySource()}`);
+} else {
+  console.warn('[ai] No Groq API key configured. Set GROQ_API_KEY in server/.env.');
+}
+
+function providerErrorText(data) {
+  if (!data) return '';
+  if (typeof data === 'string') return data;
+  try {
+    return JSON.stringify(data);
+  } catch {
+    return '';
+  }
+}
+
+function isInvalidKeyError(status, data) {
+  if (status === 401 || status === 403) return true;
+  if (status !== 400) return false;
+  const text = providerErrorText(data).toLowerCase();
+  return (
+    text.includes('incorrect api key') ||
+    text.includes('invalid api key') ||
+    text.includes('invalid_api_key') ||
+    text.includes('api key provided') ||
+    text.includes('unauthorized')
+  );
+}
+
+function sanitizeProviderError(data) {
+  let text = providerErrorText(data);
+  const key = apiKey();
+  if (key) text = text.split(key).join('[redacted]');
+  text = text.replace(/Bearer\s+[^\s"']+/gi, 'Bearer [redacted]');
+  return text.replace(/\s+/g, ' ').trim().slice(0, 500);
+}
+
+function logProviderFailure(message, details = {}) {
+  try {
+    console.error(`[ai] ${message}`, details);
+  } catch {
+    /* Logging must never break AI requests. */
+  }
+}
 
 let modelCache = { model: null, resolvedAt: 0, available: null };
 
 function pickChatModel(ids) {
-  const envModel = (process.env.GROK_MODEL || '').trim();
+  const envModel = (process.env.GROQ_MODEL || '').trim();
   if (envModel) return envModel;
   const preferred = MODEL_CANDIDATES.find((candidate) => ids.includes(candidate));
   if (preferred) return preferred;
   const generic = ids.find(
-    (id) => /^grok/i.test(id) && !/vision|image|embed|code|input/i.test(id)
+    (id) =>
+      /gpt-oss|llama|qwen|mixtral|gemma|allam/i.test(id) &&
+      !/whisper|tts|guard|embed|vision|orpheus|canopylabs/i.test(id)
   );
   return generic || null;
 }
@@ -46,16 +94,30 @@ async function listModels({ force = false } = {}) {
     throw new AiServiceError('AI service is not configured on the server.', 'AI_NOT_CONFIGURED', 503);
   }
   try {
-    const response = await axios.get(`${GROK_API_BASE}/models`, {
+    const response = await axios.get(`${AI_API_BASE}/models`, {
       headers: { Authorization: `Bearer ${apiKey()}` },
       timeout: 15000,
       validateStatus: () => true,
     });
-    if (response.status === 401) {
-      throw new AiServiceError('The configured AI key was rejected by xAI.', 'AI_KEY_INVALID', 502);
-    }
     if (response.status >= 400) {
-      throw new AiServiceError('xAI rejected the model discovery request.', 'AI_UPSTREAM_ERROR', 502);
+      const providerError = sanitizeProviderError(response.data);
+      const invalidKey = isInvalidKeyError(response.status, response.data);
+      logProviderFailure('model discovery failed', {
+        endpoint: `${AI_API_BASE}/models`,
+        status: response.status,
+        provider: providerError,
+      });
+      const error = new AiServiceError(
+        invalidKey
+          ? 'The configured AI key was rejected by Groq.'
+          : 'Groq rejected the model discovery request.',
+        invalidKey ? 'AI_KEY_INVALID' : 'AI_UPSTREAM_ERROR',
+        502
+      );
+      error.providerStatus = response.status;
+      error.providerError = providerError;
+      error.resolvedModel = modelCache.model || null;
+      throw error;
     }
     const ids = (response.data?.data || [])
       .map((item) => (typeof item === 'string' ? item : item?.id))
@@ -69,9 +131,34 @@ async function listModels({ force = false } = {}) {
   } catch (error) {
     if (error instanceof AiServiceError) throw error;
     if (error.code === 'ECONNABORTED') {
-      throw new AiServiceError('The AI service did not respond in time.', 'AI_UPSTREAM_ERROR', 504);
+      logProviderFailure('model discovery timed out', {
+        endpoint: `${AI_API_BASE}/models`,
+        code: error.code,
+      });
+      const timeoutError = new AiServiceError(
+        'The AI service did not respond in time.',
+        'AI_UPSTREAM_ERROR',
+        504
+      );
+      timeoutError.providerStatus = null;
+      timeoutError.providerError = `timeout (${error.code})`;
+      timeoutError.resolvedModel = modelCache.model || null;
+      throw timeoutError;
     }
-    throw new AiServiceError('Unable to reach the AI service.', 'AI_UPSTREAM_ERROR', 502);
+    logProviderFailure('model discovery network error', {
+      endpoint: `${AI_API_BASE}/models`,
+      code: error.code || 'n/a',
+      message: sanitizeProviderError(error.message),
+    });
+    const networkError = new AiServiceError(
+      'Unable to reach the AI service.',
+      'AI_UPSTREAM_ERROR',
+      502
+    );
+    networkError.providerStatus = null;
+    networkError.providerError = sanitizeProviderError(error.message);
+    networkError.resolvedModel = modelCache.model || null;
+    throw networkError;
   }
 }
 
@@ -80,7 +167,7 @@ async function resolveModel({ force = false } = {}) {
   if (!force && modelCache.model && now - modelCache.resolvedAt < 10 * 60 * 1000) {
     return modelCache.model;
   }
-  const envModel = (process.env.GROK_MODEL || '').trim();
+  const envModel = (process.env.GROQ_MODEL || '').trim();
   if (envModel) {
     modelCache = { model: envModel, resolvedAt: now, available: modelCache.available };
     return envModel;
@@ -88,7 +175,15 @@ async function resolveModel({ force = false } = {}) {
   const ids = await listModels({ force });
   const chosen = pickChatModel(ids);
   if (!chosen) {
-    throw new AiServiceError('No chat-capable Grok model is available for this key.', 'AI_NO_MODEL', 502);
+    const noModelError = new AiServiceError(
+      'No chat-capable Groq model is available for this key.',
+      'AI_NO_MODEL',
+      502
+    );
+    noModelError.providerStatus = 200;
+    noModelError.providerError = 'no chat-capable model in provider model list';
+    noModelError.resolvedModel = null;
+    throw noModelError;
   }
   modelCache = { model: chosen, resolvedAt: now, available: ids };
   return chosen;
@@ -110,6 +205,9 @@ async function chatCompletion({
 
   let chosenModel = model || (await resolveModel());
   let attemptJson = json;
+  let effectiveMaxTokens = maxTokens;
+  let lastProviderStatus = null;
+  let lastProviderError = null;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (attempt > 0) {
@@ -119,13 +217,14 @@ async function chatCompletion({
       model: chosenModel,
       messages,
       temperature,
-      max_tokens: maxTokens,
+      max_tokens: effectiveMaxTokens,
       stream: false,
     };
+    if (/gpt-oss/i.test(chosenModel)) payload.reasoning_effort = 'low';
     if (attemptJson) payload.response_format = { type: 'json_object' };
 
     try {
-      const response = await axios.post(`${GROK_API_BASE}/chat/completions`, payload, {
+      const response = await axios.post(`${AI_API_BASE}/chat/completions`, payload, {
         headers: {
           Authorization: `Bearer ${apiKey()}`,
           'Content-Type': 'application/json',
@@ -135,11 +234,35 @@ async function chatCompletion({
       });
       const status = response.status;
       const data = response.data;
+      lastProviderStatus = status;
+      lastProviderError = sanitizeProviderError(data);
+
+      if (status < 200 || status >= 300) {
+        logProviderFailure('chat completion failed', {
+          endpoint: `${AI_API_BASE}/chat/completions`,
+          model: chosenModel,
+          status,
+          attempt: attempt + 1,
+          provider: lastProviderError,
+        });
+      }
 
       if (status >= 200 && status < 300) {
         const content = data?.choices?.[0]?.message?.content;
         if (typeof content !== 'string' || !content.trim()) {
-          throw new AiServiceError('The AI returned an empty response.', 'AI_EMPTY_RESPONSE', 502);
+          if (attempt < 2) {
+            effectiveMaxTokens = Math.min(8192, Math.max(effectiveMaxTokens + 512, Math.round(effectiveMaxTokens * 1.5)));
+            continue;
+          }
+          const emptyError = new AiServiceError(
+            'The AI returned an empty response.',
+            'AI_EMPTY_RESPONSE',
+            502
+          );
+          emptyError.providerStatus = status;
+          emptyError.providerError = 'provider returned empty message content';
+          emptyError.resolvedModel = chosenModel;
+          throw emptyError;
         }
         const usage = data?.usage || null;
         return {
@@ -152,15 +275,15 @@ async function chatCompletion({
         };
       }
 
-      if (status === 401 || status === 403) {
-        throw new AiServiceError('The configured AI key was rejected by xAI.', 'AI_KEY_INVALID', 502);
+      if (isInvalidKeyError(status, data)) {
+        throw new AiServiceError('The configured AI key was rejected by Groq.', 'AI_KEY_INVALID', 502);
       }
       if (status === 400 && attemptJson) {
         attemptJson = false;
         continue;
       }
       if (status === 400) {
-        throw new AiServiceError('xAI rejected the AI request payload.', 'AI_BAD_REQUEST', 502);
+        throw new AiServiceError('Groq rejected the AI request payload.', 'AI_BAD_REQUEST', 502);
       }
       if (status === 404) {
         if (!model && attempt < 2) {
@@ -180,17 +303,57 @@ async function chatCompletion({
       throw new AiServiceError('The AI request failed.', 'AI_UPSTREAM_ERROR', 502);
     } catch (error) {
       if (error instanceof AiServiceError) {
+        if (error.providerStatus === undefined) error.providerStatus = lastProviderStatus;
+        if (error.providerError === undefined) error.providerError = lastProviderError;
+        if (error.resolvedModel === undefined) error.resolvedModel = chosenModel;
         if (error.code === 'AI_RATE_LIMITED' && attempt < 2) continue;
         throw error;
       }
       if (error.code === 'ECONNABORTED') {
-        throw new AiServiceError('The AI took too long to respond. Please try again.', 'AI_TIMEOUT', 504);
+        logProviderFailure('chat completion timed out', {
+          endpoint: `${AI_API_BASE}/chat/completions`,
+          model: chosenModel,
+          attempt: attempt + 1,
+          code: error.code,
+        });
+        const timeoutError = new AiServiceError(
+          'The AI took too long to respond. Please try again.',
+          'AI_TIMEOUT',
+          504
+        );
+        timeoutError.providerStatus = null;
+        timeoutError.providerError = `timeout (${error.code})`;
+        timeoutError.resolvedModel = chosenModel;
+        throw timeoutError;
       }
-      throw new AiServiceError('Unable to reach the AI service.', 'AI_UPSTREAM_ERROR', 502);
+      logProviderFailure('chat completion network error', {
+        endpoint: `${AI_API_BASE}/chat/completions`,
+        model: chosenModel,
+        attempt: attempt + 1,
+        code: error.code || 'n/a',
+        message: sanitizeProviderError(error.message),
+      });
+      const networkError = new AiServiceError(
+        'Unable to reach the AI service.',
+        'AI_UPSTREAM_ERROR',
+        502
+      );
+      networkError.providerStatus = null;
+      networkError.providerError = sanitizeProviderError(error.message);
+      networkError.resolvedModel = chosenModel;
+      throw networkError;
     }
   }
 
-  throw new AiServiceError('The AI service is temporarily unavailable.', 'AI_UPSTREAM_ERROR', 502);
+  const exhaustedError = new AiServiceError(
+    'The AI service is temporarily unavailable.',
+    'AI_UPSTREAM_ERROR',
+    502
+  );
+  exhaustedError.providerStatus = lastProviderStatus;
+  exhaustedError.providerError = lastProviderError;
+  exhaustedError.resolvedModel = chosenModel;
+  throw exhaustedError;
 }
 
 function parseJsonContent(content) {
@@ -217,6 +380,7 @@ function parseJsonContent(content) {
 module.exports = {
   AiServiceError,
   isConfigured,
+  apiKeySource,
   listModels,
   resolveModel,
   chatCompletion,

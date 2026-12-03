@@ -18,6 +18,7 @@ function send(error, lang, res) {
     AI_RATE_LIMITED: 'عدد طلبيات الذكاء الاصطناعي كثير حالياً، أعد المحاولة بعد قليل.',
     AI_TIMEOUT: 'استغرقت الإجابة وقتاً طويلاً. أعد المحاولة.',
     AI_BAD_OUTPUT: 'لم تكتمل الإجابة بشكل صحيح. أعد المحاولة.',
+    AI_EMPTY_RESPONSE: 'لم تُرجع خدمة الذكاء الاصطناعي أي إجابة. أعد المحاولة.',
     AI_UPSTREAM_ERROR: 'تعذر الاتصال بخدمة الذكاء الاصطناعي الآن.',
     AI_NO_MODEL: 'لا يتوفر نموذج ذكاء اصطناعي مناسب لحساب الخدمة.',
     VALIDATION_ERROR: 'بيانات الطلب غير صالحة.',
@@ -26,6 +27,27 @@ function send(error, lang, res) {
     AI_UNKNOWN_TASK: 'مهمة الذكاء الاصطناعي غير معروفة.',
   };
   if (error instanceof AiServiceError) {
+    try {
+      const req = res.req || {};
+      const configuredModel = (process.env.GROQ_MODEL || '').trim() || 'auto';
+      const endpoint = req.route?.path
+        ? `${req.baseUrl || ''}${req.route.path}`
+        : req.originalUrl || 'unknown';
+      console.error('[ai][diagnostic]', {
+        requestId: req.aiRequestId || req.headers?.['x-request-id'] || 'n/a',
+        endpoint,
+        provider: 'Groq',
+        keySource: grokService.apiKeySource(),
+        configuredModel,
+        resolvedModel: error.resolvedModel || null,
+        providerStatus: error.providerStatus ?? 'n/a',
+        providerError: error.providerError || 'n/a',
+        code: error.code,
+        httpStatus: error.status || 502,
+      });
+    } catch {
+      /* Logging must never break AI responses. */
+    }
     return res.status(error.status || 502).json({
       message: isAr ? arabicCodes[error.code] || error.message : error.message,
       code: error.code,
@@ -50,15 +72,16 @@ const readInlineLesson = (raw) => {
   };
 };
 
-function aiHealth(res, lang) {
-  const isAr = normalizeLanguage(lang) === 'ar';
+function aiHealth(req, res) {
+  const lang = normalizeLanguage(req.query?.lang || req.user?.language);
+  const isAr = lang === 'ar';
   if (!grokService.isConfigured()) {
     return res.status(503).json({
       ok: false,
       code: 'AI_NOT_CONFIGURED',
       message: isAr
-        ? 'مفتاح الذكاء الاصطناعي غير مضبوط على الخادم (GROK_API_KEY).'
-        : 'The AI key is not configured on the server (GROK_API_KEY).',
+        ? 'مفتاح الذكاء الاصطناعي غير مضبوط على الخادم (GROQ_API_KEY).'
+        : 'The AI key is not configured on the server (GROQ_API_KEY).',
       model: null,
     });
   }

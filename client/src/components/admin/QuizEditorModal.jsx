@@ -488,7 +488,7 @@ export default function QuizEditorModal({
         open={Boolean(aiPreview)}
         onClose={() => setAiPreview(null)}
         title={t('admin.quizzesPage.aiDraftTitle')}
-        subtitle={aiPreview?.model ? `Grok · ${aiPreview.model}` : 'Grok'}
+        subtitle={aiPreview?.model ? `Groq · ${aiPreview.model}` : 'Groq'}
         icon={<Sparkles className="h-4 w-4" />}
       >
         {aiBusy && (

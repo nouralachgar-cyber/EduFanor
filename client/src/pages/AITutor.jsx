@@ -255,7 +255,13 @@ function ChatPanel({ isAr, lang, t }) {
           storeChatHistory(next.filter((item) => item.local !== true));
           return next;
         });
-      } catch {
+      } catch (requestError) {
+        const failureText =
+          requestError && requestError.name !== 'AbortError' && requestError.message
+            ? requestError.message
+            : t('ai.chat.unavailable', {
+                defaultValue: 'The AI Tutor is currently unavailable. Please try again later.',
+              });
         setMessages((previous) => {
           const next = previous
             .filter((item) => item.role !== 'pending')
@@ -263,9 +269,7 @@ function ChatPanel({ isAr, lang, t }) {
               {
                 id: `e${Date.now()}`,
                 role: 'assistant',
-                content: t('ai.chat.unavailable', {
-                  defaultValue: 'The AI Tutor is currently unavailable. Please try again later.',
-                }),
+                content: failureText,
                 error: true,
               },
             ]);

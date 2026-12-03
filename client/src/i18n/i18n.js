@@ -281,7 +281,7 @@ auth: {
       },
       aiTutorPage: {
         badge: "المساعد الذكي",
-        statusChip: "يعمل الآن عبر Grok",
+        statusChip: "يعمل الآن عبر Groq",
         title: "مساعدك الذكي للإسعافات الأولية",
         subtitle: "اسأل، تدرّب، وتفوّق: محادثة مباشرة مع مساعد إسعافي، سيناريوهات تدريبية واقعية، وخطة دراسية مخصّصة عليك بناء على تقدمك.",
         q1: "كيف أتصرف عند اختناق طفل؟",
@@ -420,7 +420,7 @@ auth: {
         aiSection: {
           title: "تحدّث مع ذكاء EduFanor الاصطناعي",
           desc: "اطرح أسئلتك، وراجع المفاهيم، وتدرّب على ما تعلّمته بمساعدة المعلّم الذكي المعتمد.",
-          poweredBy: "مدعوم بواسطة Grok",
+          poweredBy: "مدعوم بواسطة Groq",
           startBtn: "ابدأ المحادثة الذكية",
           askBtn: "اسأل المساعد الذكي"
         }
@@ -777,7 +777,7 @@ auth: {
       },
       aiTutorPage: {
         badge: "AI Tutor",
-        statusChip: "Live with Grok",
+        statusChip: "Live with Groq",
         title: "Your first aid AI tutor",
         subtitle: "Ask, practice, and excel: chat with a first-aid assistant, train with realistic scenarios, and get a study plan built from your progress.",
         q1: "What should I do when a child is choking?",
@@ -916,7 +916,7 @@ auth: {
         aiSection: {
           title: "Chat with EduFanor AI",
           desc: "Ask questions, review concepts, and practise what you've learned with your AI learning assistant.",
-          poweredBy: "Powered by Grok",
+          poweredBy: "Powered by Groq",
           startBtn: "Start AI Chat",
           askBtn: "Ask AI Tutor"
         }
