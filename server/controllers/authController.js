@@ -100,19 +100,25 @@ const registerUser = async (req, res) => {
       return res.status(400).json({ message: 'هذا البريد الإلكتروني مستخدم بالفعل' });
     }
 
-    // Generate a secure 6-digit OTP
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    // Generate a cryptographically secure 6-digit OTP
+    const otp = String(crypto.randomInt(100000, 999999 + 1));
 
     // Hash the OTP and set expiration (10 minutes)
     const otpHash = await crypto.createHash('sha256').update(otp).digest('hex');
 
-    // Create pending registration - NOT active yet
+    // Hash the password securely using bcrypt
+    const salt = await bcrypt.genSalt(12);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Create pending registration - status is 'active' but account is locked until OTP verification
+    // isEmailVerified is explicitly set to false; new users must complete OTP verification
     const user = await User.create({
       name: String(name).trim(),
       email: cleanEmail,
-      password: '', // Password will be set after OTP verification
+      password: hashedPassword,
       role: 'student',
-      status: 'pending', // pending until email verification
+      status: 'active', // active but verificationCode blocks login until OTP verified
+      isEmailVerified: false, // explicitly unverified until OTP verification
       verificationCode: otpHash,
       verificationCodeExpires: Date.now() + 10 * 60 * 1000, // 10 minutes
       verificationAttempts: 0,
@@ -182,6 +188,24 @@ const loginUser = async (req, res) => {
     }
 
     // Block unverified users from logging in
+    // Email verification is independent of OTP existence or expiration.
+    // Every unverified account must complete OTP verification before login,
+    // except existing accounts that were verified through the old flow.
+    // Evidence of prior verification: status is 'active' and no verification code.
+    // These accounts should be treated as verified and granted login access.
+    if (!user.isEmailVerified) {
+      // Check if this is an existing account that was verified through the old flow
+      // (status is active and no verification code remains)
+      const wasOldFlowVerified = user.status === 'active' && user.verificationCode === undefined;
+      if (wasOldFlowVerified) {
+        // Mark as verified for this and future logins
+        user.isEmailVerified = true;
+        await user.save();
+      } else {
+        return res.status(403).json({ message: 'الحساب غير مفعل. يرجى التحقق من البريد الإلكتروني أولاً.', code: 'ACCOUNT_NOT_VERIFIED' });
+      }
+    }
+
     if (user.status !== 'active') {
       return res.status(403).json({ message: 'الحساب غير مفعل. يرجى التحقق من البريد الإلكتروني أولاً.', code: 'ACCOUNT_NOT_VERIFIED' });
     }
@@ -466,8 +490,8 @@ const resendOtp = async (req, res) => {
       return res.status(200).json({ message: 'If an account with this email exists, an OTP has been sent.', code: 'OTP_SENT' });
     }
 
-    // Generate a new secure 6-digit OTP
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    // Generate a cryptographically secure 6-digit OTP
+    const otp = String(crypto.randomInt(100000, 999999 + 1));
 
     // Hash the OTP and set expiration (10 minutes)
     const otpHash = await crypto.createHash('sha256').update(otp).digest('hex');
@@ -631,8 +655,8 @@ const requestOtp = async (req, res) => {
       return res.status(429).json({ message: 'Too many OTP requests. Try again in 20 minutes.', code: 'RATE_LIMITED' });
     }
 
-    // Generate a secure 6-digit OTP
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    // Generate a cryptographically secure 6-digit OTP
+    const otp = String(crypto.randomInt(100000, 999999 + 1));
 
     // Hash the OTP and set expiration (10 minutes)
     const otpHash = await crypto.createHash('sha256').update(otp).digest('hex');
@@ -698,10 +722,11 @@ const verifyOtpAndCreateAccount = async (req, res) => {
 
     const cleanEmail = String(email).trim().toLowerCase();
 
-    // Find pending user with valid OTP
+    // Find verified user with valid OTP
+    // Password is already hashed during registration; OTP verification finalizes the account
     const user = await User.findOne({
       email: cleanEmail,
-      status: 'pending',
+      status: 'active',
       verificationCode: crypto.createHash('sha256').update(otp).digest('hex'),
       verificationCodeExpires: { $gt: Date.now() }
     });
@@ -725,13 +750,8 @@ const verifyOtpAndCreateAccount = async (req, res) => {
       return res.status(400).json({ message: 'OTP already used', code: 'OTP_ALREADY_USED' });
     }
 
-    // Hash the user's password
-    const salt = await bcrypt.genSalt(12);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
-    // Create the actual active account
-    user.password = hashedPassword;
-    user.status = 'active';
+    // Mark email as verified and clear verification state
+    user.isEmailVerified = true;
     user.verificationCode = undefined;
     user.verificationCodeExpires = undefined;
     user.verificationAttempts = 3; // Mark as completed
@@ -759,7 +779,7 @@ const getPendingRegistration = async (req, res) => {
     const { email } = req.params;
     const cleanEmail = String(email).trim().toLowerCase();
 
-    const user = await User.findOne({ email: cleanEmail, status: 'pending' });
+    const user = await User.findOne({ email: cleanEmail, isEmailVerified: false });
 
     if (!user) {
       return res.status(404).json({ message: 'No pending registration found', code: 'PENDING_REGISTRATION_NOT_FOUND' });

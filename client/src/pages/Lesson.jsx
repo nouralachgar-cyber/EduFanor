@@ -265,7 +265,7 @@ export default function Lesson() {
             <div className="flex gap-1.5 pt-1">
               {steps.map((step, index) => (
                 <button
-                  key={step.title || index}
+                  key={step.id || step._id || index}
                   type="button"
                   disabled={index > maxUnlockedStep}
                   onClick={() => setCurrentStep(index)}
@@ -367,7 +367,7 @@ export default function Lesson() {
               {steps.map((step, index) => {
                 const isLocked = index > maxUnlockedStep;
                 return (
-                  <li key={step.title || index}>
+                  <li key={step.id || step._id || index}>
                     <button
                       type="button"
                       disabled={isLocked}

@@ -27,6 +27,10 @@ const userSchema = new mongoose.Schema({
     enum: ['active', 'suspended'],
     default: 'active'
   },
+  isEmailVerified: {
+    type: Boolean,
+    default: false
+  },
   lastLoginAt: {
     type: Date
   },

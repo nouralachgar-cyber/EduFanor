@@ -69,7 +69,7 @@ const renderInlineText = (text) => {
 
 const blockMedia = (block) => {
   const content = block?.content;
-  const data = block?.data || {};
+  const data = block.data || {};
   const url =
     data.url ||
     data.src ||
@@ -110,7 +110,6 @@ function YouTubeEmbed({ src, title, fallbackMessage }) {
     <div className="my-6 space-y-2">
       <div
         className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-scrim"
-        style={{ aspectRatio: '16 / 9' }}
       >
         <iframe
           className="absolute inset-0 h-full w-full"
@@ -119,6 +118,87 @@ function YouTubeEmbed({ src, title, fallbackMessage }) {
           frameBorder="0"
           referrerPolicy="strict-origin-when-cross-origin"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+        />
+      </div>
+      <a
+        href={`https://www.youtube.com/watch?v=${videoId}`}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-brand-ink transition-colors hover:text-accent"
+      >
+        <ExternalLink className="h-3.5 w-3.5" />
+        Watch on YouTube
+      </a>
+    </div>
+  );
+}
+
+const renderInlineText = (text) => {
+  const source = String(text || '');
+  const parts = source.split(/(\[[^\]]+\]\([^)]+\))/g);
+  return parts.map((part, index) => {
+    const match = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (match) {
+      return (
+        <a key={index} href={match[2]} target="_blank" rel="noreferrer" className="font-semibold text-primary underline underline-offset-2">
+          {match[1]}
+        </a>
+      );
+    }
+    return <React.Fragment key={index}>{part}</React.Fragment>;
+  });
+};
+
+const blockMedia = (block) => {
+  const content = block?.content;
+  const data = block.data || {};
+  const url =
+    data.url ||
+    data.src ||
+    (typeof content === 'string' ? content : content?.url || content?.src) ||
+    '';
+  return typeof url === 'string' ? resolveAssetUrl(url) : '';
+};
+
+const galleryItems = (block, isAr) => {
+  const data = block?.data || {};
+  if (Array.isArray(data.images) && data.images.length) {
+    return data.images
+      .map((item) => {
+        if (typeof item === 'string') return { url: item, caption: '', alt: '' };
+        return {
+          url: resolveAssetUrl(typeof item.url === 'string' ? item.url : typeof item === 'object' ? item.src || '' : ''),
+          caption: textOf(item.caption, isAr),
+          alt: textOf(item.alt, isAr),
+        };
+      })
+      .filter((item) => item.url);
+  }
+  const urls = Array.isArray(data.urls) ? data.urls : Array.isArray(data.images) ? data.images : [];
+  return urls.map((url) => ({ url: resolveAssetUrl(url), caption: textOf(data.captions, isAr), alt: '' }));
+};
+
+function YouTubeEmbed({ src, title, fallbackMessage }) {
+  const videoId = extractYouTubeId(src);
+  if (!videoId) {
+    return (
+      <div className="my-6 flex items-start gap-3 rounded-2xl border border-dashed border-line bg-surface-muted p-5 text-sm text-ink-muted">
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber" />
+        <span>{fallbackMessage}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="my-6 space-y-2">
+      <div
+        className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-scrim"
+      >
+        <iframe
+          className="absolute inset-0 h-full w-full"
+          src={`https://www.youtube-nocookie.com/embed/${videoId}?rel=0&playsinline=1`}
+          title={title}
+          frameBorder="0"
           allowFullScreen
         />
       </div>
@@ -148,32 +228,46 @@ export function LessonBlockRenderer({ block, isAr }) {
 
   if (type === 'heading') {
     return (
-      <h2 className="mt-8 mb-4 font-display text-2xl font-bold leading-[1.45] text-ink sm:text-3xl">{renderInlineText(textOf(content, isAr))}</h2>
+      <h2 className="mt-8 mb-4 font-display text-2xl font-bold leading-[1.45] text-ink sm:text-3xl">
+        {renderInlineText(textOf(content, isAr))}
+      </h2>
     );
   }
+
   if (type === 'subheading') {
     return <h3 className="mt-6 mb-3 text-xl font-extrabold leading-[1.45] text-ink sm:text-2xl">{renderInlineText(textOf(content, isAr))}</h3>;
   }
+
   if (type === 'paragraph' || type === 'text' || type === 'rich-text') {
     const images = Array.isArray(data.images) ? data.images.filter(Boolean).map(resolveAssetUrl) : [];
     const videos = Array.isArray(data.videos) ? data.videos.filter(Boolean).map(resolveAssetUrl) : [];
     return (
       <div className="mb-4 space-y-3">
-        <p className={`whitespace-pre-wrap text-sm ${bodyLeading} text-ink sm:text-base`}>{renderInlineText(textOf(content, isAr))}</p>
+        <p className={`whitespace-pre-wrap text-sm ${bodyLeading} text-ink sm:text-base}`>{renderInlineText(textOf(content, isAr))}</p>
         {images.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            {images.map((url, index) => (
-              <img key={index} src={url} alt="" className="h-auto max-w-full rounded-2xl border border-line" loading="lazy" />
+            {images.map((item, index) => (
+              <img
+                key={item.url || index}
+                src={item.url}
+                alt=""
+                className="h-auto max-w-full rounded-2xl border border-line"
+                loading="lazy"
+              />
             ))}
           </div>
         )}
         {videos.length > 0 && (
           <div className="space-y-3">
-            {videos.map((url, index) => {
-              const videoId = extractYouTubeId(url);
+            {videos.map((item, index) => {
+              const videoId = extractYouTubeId(item.url);
               if (videoId) {
                 return (
-                  <div key={index} className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-scrim" style={{ aspectRatio: '16 / 9' }}>
+                  <div
+                    key={item.url || index}
+                    className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-scrim"
+                    style={{ aspectRatio: '16 / 9' }}
+                  >
                     <iframe
                       className="absolute inset-0 h-full w-full"
                       src={`https://www.youtube-nocookie.com/embed/${videoId}?rel=0&playsinline=1`}
@@ -184,13 +278,22 @@ export function LessonBlockRenderer({ block, isAr }) {
                   </div>
                 );
               }
-              return <video key={index} src={url} controls className="h-auto w-full rounded-2xl border border-line" preload="metadata" />;
+              return (
+                <video
+                  key={item.url || index}
+                  src={item.url}
+                  controls
+                  className="h-auto w-full rounded-2xl border border-line"
+                  preload="metadata"
+                />
+              );
             })}
           </div>
         )}
       </div>
     );
   }
+
   if (type === 'image' || type === 'figure') {
     const src = blockMedia(block);
     const alt = textOf(data.alt, isAr) || '';
@@ -205,11 +308,12 @@ export function LessonBlockRenderer({ block, isAr }) {
           </div>
         )}
         {caption ? (
-          <figcaption className="border-t border-line px-4 py-2.5 text-center text-xs text-ink-muted">{caption}</figcaption>
+          <figcaption className="border-t border-line px-3 py-2.5 text-center text-xs text-ink-muted">{caption}</figcaption>
         ) : null}
       </figure>
     );
   }
+
   if (type === 'gallery') {
     const items = galleryItems(block, isAr);
     if (!items.length) return null;
@@ -218,17 +322,17 @@ export function LessonBlockRenderer({ block, isAr }) {
         {items.map((item, index) => (
           <figure
             key={`${item.url}-${index}`}
-            className={`overflow-hidden rounded-2xl border border-line bg-card ${index === 0 && items.length > 1 ? 'sm:col-span-2' : ''}`}
-          >
+            className={`overflow-hidden rounded-2xl border border-line bg-card ${index === 0 && items.length > 1 ? 'sm:col-span-2' : ''}`}>
             <img src={item.url} alt={item.alt || item.caption || ''} className="h-52 w-full object-cover sm:h-60" loading="lazy" />
             {item.caption && (
-              <figcaption className="border-t border-line px-3 py-2 text-center text-[11px] text-ink-muted">{item.caption}</figcaption>
+              <figcaption className="border-t border-line px-3 py-2 text-center text-xs text-ink-muted">{item.caption}</figcaption>
             )}
           </figure>
-        ))}
+        ))
       </div>
     );
   }
+
   if (type === 'video' || type === 'youtube') {
     const src = blockMedia(block);
     const title = textOf(data.title, isAr) || (isAr ? 'فيديو الدرس' : 'Lesson video');
@@ -256,6 +360,7 @@ export function LessonBlockRenderer({ block, isAr }) {
       </div>
     );
   }
+
   if (type === 'important' || type === 'callout') {
     const text = textOf(content, isAr);
     if (!text) return null;
@@ -269,6 +374,7 @@ export function LessonBlockRenderer({ block, isAr }) {
       </div>
     );
   }
+
   if (type === 'warning') {
     const text = textOf(content, isAr);
     if (!text) return null;
@@ -282,6 +388,7 @@ export function LessonBlockRenderer({ block, isAr }) {
       </div>
     );
   }
+
   if (type === 'note') {
     const text = textOf(content, isAr);
     if (!text) return null;
@@ -295,6 +402,7 @@ export function LessonBlockRenderer({ block, isAr }) {
       </div>
     );
   }
+
   if (type === 'safety') {
     const text = textOf(content, isAr);
     if (!text) return null;
@@ -308,6 +416,7 @@ export function LessonBlockRenderer({ block, isAr }) {
       </div>
     );
   }
+
   if (type === 'tip') {
     const text = textOf(content, isAr);
     if (!text) return null;
@@ -321,30 +430,33 @@ export function LessonBlockRenderer({ block, isAr }) {
       </div>
     );
   }
+
   if (type === 'list' || type === 'bullet') {
     const items = Array.isArray(data.items) ? data.items : Array.isArray(content) ? content : [];
     return (
       <ul className="my-4 space-y-2 list-disc ps-6">
         {items.map((item, index) => (
-          <li key={index} className={`text-sm ${bodyLeading} text-ink sm:text-base`}>
+          <li key={item && item.url ? item.url : index} className={`text-sm ${bodyLeading} text-ink sm:text-base`}>
             {renderInlineText(textOf(item, isAr))}
           </li>
-        ))}
+        ))
       </ul>
     );
   }
+
   if (type === 'numbered-list' || type === 'ordered') {
     const items = Array.isArray(data.items) ? data.items : Array.isArray(content) ? content : [];
     return (
       <ol className="my-4 space-y-2 list-decimal ps-6">
         {items.map((item, index) => (
-          <li key={index} className={`text-sm ${bodyLeading} text-ink sm:text-base`}>
+          <li key={item && item.url ? item.url : index} className={`text-sm ${bodyLeading} text-ink sm:text-base`}>
             {renderInlineText(textOf(item, isAr))}
           </li>
-        ))}
+        ))
       </ol>
     );
   }
+
   if (type === 'steps') {
     const steps = Array.isArray(data.steps) ? data.steps : [];
     return (
@@ -354,7 +466,10 @@ export function LessonBlockRenderer({ block, isAr }) {
           const body = textOf(step.content ?? step.text, isAr);
           const image = resolveAssetUrl(step.image || step.src || '');
           return (
-            <div key={index} className="relative flex gap-4 rounded-2xl border border-line bg-card p-4">
+            <div
+              key={step && step.id ? step.id : index}
+              className="relative flex gap-4 rounded-2xl border border-line bg-card p-4"
+            >
               <div className="flex flex-col items-center gap-2">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary font-extrabold text-on-primary">
                   {index + 1}
@@ -379,12 +494,11 @@ export function LessonBlockRenderer({ block, isAr }) {
       </div>
     );
   }
+
   if (type === 'table') {
     const headers = Array.isArray(data.headers)
       ? data.headers
-      : Array.isArray(content?.headers)
-      ? content.headers
-      : [];
+      : Array.isArray(content?.headers) ? content.headers : [];
     const rows = Array.isArray(data.rows) ? data.rows : Array.isArray(content?.rows) ? content.rows : [];
     if (!headers.length && !rows.length) return null;
     const columns = Math.max(headers.length, ...rows.map((row) => (Array.isArray(row) ? row.length : 0)));
@@ -394,11 +508,14 @@ export function LessonBlockRenderer({ block, isAr }) {
           {headers.length > 0 && (
             <thead className="bg-surface-muted">
               <tr>
-                {Array.from({ length: columns }).map((_, index) => (
-                  <th key={index} className="border-b border-line px-4 py-3 text-start text-xs font-extrabold text-ink">
-                    {textOf(headers[index], isAr)}
+                {Array.from({ length: headers.length }).map((_, headerIndex) => (
+                  <th
+                    key={headerIndex}
+                    className="border-b border-line px-4 py-3 text-start text-xs font-extrabold text-ink"
+                  >
+                    {textOf(headers[headerIndex], isAr)}
                   </th>
-                ))}
+                ))
               </tr>
             </thead>
           )}
@@ -411,7 +528,7 @@ export function LessonBlockRenderer({ block, isAr }) {
                     <td key={cellIndex} className={`px-4 py-3 align-top ${bodyLeading} text-ink-muted`}>
                       {textOf(cells[cellIndex], isAr)}
                     </td>
-                  ))}
+                  ))
                 </tr>
               );
             })}
@@ -420,6 +537,7 @@ export function LessonBlockRenderer({ block, isAr }) {
       </div>
     );
   }
+
   if (type === 'attachment') {
     const url = blockMedia(block);
     const name =
@@ -459,8 +577,8 @@ export default function LessonBlocks({ blocks, isAr, className = '' }) {
   return (
     <div className={className}>
       {list.map((block, index) => (
-        <LessonBlockRenderer key={index} block={block} isAr={isAr} />
-      ))}
+        <LessonBlockRenderer key={block && block.id ? block.id : index} block={block} isAr={isAr} />
+      ))
     </div>
   );
 }
