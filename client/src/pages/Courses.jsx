@@ -5,12 +5,10 @@ import { Search, Clock, BookOpen, ArrowRight, ArrowLeft, ShieldCheck, SearchX, C
 import CourseArt from '../components/CourseArt';
 import { isCourseCompleted } from '../lib/progress';
 import { useCatalog } from '../context/CatalogContext';
-import { useTheme } from '../context/ThemeContext';
 import useCertificates from '../hooks/useCertificates';
 
 export default function Courses() {
   const { t, i18n } = useTranslation();
-  const { isDark } = useTheme();
   const isAr = i18n.language === 'ar';
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -31,17 +29,7 @@ export default function Courses() {
   return (
     <div className="page-container">
       <div className="page-content space-y-8">
-        <header className="relative overflow-hidden rounded-3xl border border-line bg-card p-6 shadow-pop sm:p-8 lg:p-10">
-          <div
-            className="pointer-events-none absolute inset-0 opacity-70"
-            style={{
-              background:
-                isDark
-                  ? 'radial-gradient(circle at 90% 8%, #BFA2DB, transparent 44%), radial-gradient(circle at 4% 100%, #BFA2DB, transparent 52%)'
-                  : 'radial-gradient(circle at 90% 8%, #D2A7C8, transparent 44%), radial-gradient(circle at 4% 100%, #EAD5E9, transparent 52%)',
-            }}
-            aria-hidden="true"
-          />
+        <header className="student-hero p-6 sm:p-8 lg:p-10">
           <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <span className="chip bg-highlight text-ink-soft">
@@ -119,7 +107,7 @@ export default function Courses() {
               return (
                 <article
                   key={course.id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-line-strong hover:shadow-pop"
+                  className="student-lift group flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-sm"
                 >
                   <CourseArt category={course.category} completed={completed} />
 

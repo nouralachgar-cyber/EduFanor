@@ -1,0 +1,276 @@
+/* Student experience refinements.
+   Everything here is scoped under .app-shell (the StudentLayout root) so
+   admin (.admin-shell) and public pages are never affected. */
+
+.app-shell {
+  --student-radius: 1.25rem;
+  --student-radius-lg: 1.75rem;
+  --student-shadow-soft: 0 1px 2px rgba(46, 26, 46, 0.04),
+    0 18px 44px -30px rgba(46, 26, 46, 0.32);
+  --student-shadow-lift: 0 24px 60px -34px rgba(46, 26, 46, 0.42);
+  --student-gradient: linear-gradient(135deg, #a56b9f 0%, #7d4a78 56%, #563054 100%);
+  position: relative;
+  isolation: isolate;
+}
+
+/* Ambient aurora backdrop shared by every student page. */
+.app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42rem 42rem at 88% -8%, rgba(234, 213, 233, 0.55), transparent 60%),
+    radial-gradient(38rem 38rem at -6% 62%, rgba(242, 228, 243, 0.6), transparent 62%);
+  opacity: 0.9;
+}
+
+html.dark .app-shell::before {
+  background:
+    radial-gradient(44rem 44rem at 90% -10%, rgba(125, 74, 120, 0.32), transparent 60%),
+    radial-gradient(40rem 40rem at -8% 66%, rgba(86, 48, 84, 0.34), transparent 62%);
+  opacity: 1;
+}
+
+/* Page rhythm: a touch more breathing room on large screens. */
+@media (min-width: 1024px) {
+  .app-shell .page-content {
+    padding-top: 2.25rem;
+  }
+}
+
+/* ---------- Reusable student primitives ---------- */
+
+.student-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--student-radius-lg);
+  border: 1px solid var(--palette-line);
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(242, 228, 243, 0.9), transparent 46%),
+    radial-gradient(120% 120% at 100% 0%, rgba(210, 167, 200, 0.55), transparent 50%),
+    linear-gradient(135deg, #ffffff 0%, #fdf8fd 58%, #f2e4f3 100%);
+  box-shadow: var(--student-shadow-soft);
+}
+
+html.dark .student-hero {
+  border-color: var(--palette-line);
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(125, 74, 120, 0.32), transparent 48%),
+    radial-gradient(120% 120% at 100% 0%, rgba(165, 107, 159, 0.22), transparent 52%),
+    linear-gradient(135deg, rgba(86, 48, 84, 0.92) 0%, rgba(46, 26, 46, 0.94) 100%);
+  box-shadow: 0 30px 70px -44px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(210, 167, 200, 0.12);
+}
+
+.student-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.28) 50%, transparent 58%);
+  opacity: 0.6;
+}
+
+html.dark .student-hero::after {
+  background: linear-gradient(115deg, transparent 42%, rgba(210, 167, 200, 0.12) 50%, transparent 58%);
+}
+
+.student-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--palette-ink-soft);
+}
+
+.student-glass {
+  border: 1px solid var(--palette-line);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+html.dark .student-glass {
+  background: rgba(46, 26, 46, 0.5);
+}
+
+.student-lift {
+  transition:
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.28s ease;
+}
+
+.student-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--student-shadow-lift);
+  border-color: var(--palette-line-strong);
+}
+
+.student-gradient-text {
+  background: var(--student-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.dark .student-gradient-text {
+  background: linear-gradient(120deg, #f2e4f3 0%, #d2a7c8 60%, #a56b9f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:where(.student-progress) {
+  position: relative;
+  height: 0.5rem;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--palette-surface-2);
+}
+
+.student-progress > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--student-gradient);
+  transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.dark .student-progress > i {
+  background: linear-gradient(120deg, #7d4a78 0%, #d2a7c8 100%);
+}
+
+/* ---------- Navbar ---------- */
+
+.student-navbar {
+  border-bottom: 1px solid var(--palette-line);
+  background:
+    linear-gradient(180deg, rgba(253, 248, 253, 0.92), rgba(253, 248, 253, 0.86));
+  backdrop-filter: saturate(140%) blur(18px);
+  -webkit-backdrop-filter: saturate(140%) blur(18px);
+}
+
+html.dark .student-navbar {
+  background: linear-gradient(180deg, rgba(46, 26, 46, 0.92), rgba(46, 26, 46, 0.86));
+}
+
+.student-navbar::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(165, 107, 159, 0.45), transparent);
+  opacity: 0.7;
+}
+
+/* ---------- Sidebar ---------- */
+
+.student-sidebar {
+  position: sticky;
+  top: 5.5rem;
+  align-self: flex-start;
+  max-height: calc(100vh - 6.5rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.student-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.student-sidebar-panel {
+  border-radius: var(--student-radius-lg);
+  border: 1px solid var(--palette-line);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(242, 228, 243, 0.7));
+  box-shadow: var(--student-shadow-soft);
+}
+
+html.dark .student-sidebar-panel {
+  background: linear-gradient(160deg, rgba(86, 48, 84, 0.9), rgba(46, 26, 46, 0.92));
+  box-shadow: 0 24px 60px -40px rgba(0, 0, 0, 0.9);
+}
+
+.student-sidebar-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--student-radius);
+  background: var(--student-gradient);
+  color: #fdf8fd;
+  box-shadow: 0 18px 40px -24px rgba(86, 48, 84, 0.7);
+}
+
+.student-sidebar-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(80% 120% at 100% 0%, rgba(242, 228, 243, 0.28), transparent 60%);
+  pointer-events: none;
+}
+
+/* ---------- Bottom mobile nav ---------- */
+
+.student-bottomnav {
+  border-top: 1px solid var(--palette-line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(253, 248, 253, 0.96));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 -10px 30px -18px rgba(46, 26, 46, 0.4);
+}
+
+html.dark .student-bottomnav {
+  background: linear-gradient(180deg, rgba(46, 26, 46, 0.92), rgba(46, 26, 46, 0.96));
+  box-shadow: 0 -10px 30px -18px rgba(0, 0, 0, 0.7);
+}
+
+/* ---------- Stat tiles ---------- */
+
+.student-stat {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--student-radius);
+  border: 1px solid var(--palette-line);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(242, 228, 243, 0.55));
+  box-shadow: var(--student-shadow-soft);
+}
+
+html.dark .student-stat {
+  background: linear-gradient(160deg, rgba(86, 48, 84, 0.7), rgba(46, 26, 46, 0.82));
+}
+
+.student-stat::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--student-gradient);
+  opacity: 0.85;
+}
+
+/* Lesson reading rhythm — scoped, shared LessonBlocks stays untouched. */
+.app-shell .prose {
+  color: var(--palette-ink);
+}
+
+.app-shell .prose :where(p, li) {
+  color: var(--palette-ink);
+}
+
+.app-shell .prose :where(h2, h3) {
+  letter-spacing: -0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-lift:hover {
+    transform: none;
+  }
+}

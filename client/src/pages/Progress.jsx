@@ -22,19 +22,21 @@ export default function Progress() {
   return (
     <div className="page-container">
       <div className="page-content space-y-8">
-        <header>
-          <span className="chip bg-highlight text-ink-soft">
-            <Sparkles className="h-3.5 w-3.5" />
-            {isAr ? 'سجل التعلّم' : 'Learning record'}
-          </span>
-          <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            {isAr ? 'تقدّمي وإنجازاتي' : 'My progress & achievements'}
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
-            {isAr
-              ? 'تابع المساقات التي أكملتها، وأفضل نتائجك في الاختبارات، وأيام تعلّمك المتتالية.'
-              : 'Track the courses you completed, your best quiz results, and your learning streak.'}
-          </p>
+        <header className="student-hero p-6 sm:p-8">
+          <div className="relative z-10">
+            <span className="chip bg-highlight text-ink-soft">
+              <Sparkles className="h-3.5 w-3.5" />
+              {isAr ? 'سجل التعلّم' : 'Learning record'}
+            </span>
+            <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+              {isAr ? 'تقدّمي وإنجازاتي' : 'My progress & achievements'}
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
+              {isAr
+                ? 'تابع المساقات التي أكملتها، وأفضل نتائجك في الاختبارات، وأيام تعلّمك المتتالية.'
+                : 'Track the courses you completed, your best quiz results, and your learning streak.'}
+            </p>
+          </div>
         </header>
 
         <section className="card overflow-hidden">
@@ -52,11 +54,8 @@ export default function Progress() {
                   ? `${totalCompleted} من ${courseList.length} مساقات مكتملة`
                   : `${totalCompleted} of ${courseList.length} courses completed`}
               </p>
-              <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-surface-2">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-primary via-positive-soft to-caution-soft transition-all duration-700"
-                  style={{ width: `${percent}%` }}
-                />
+              <div className="student-progress mt-4 h-2.5">
+                <i style={{ width: `${percent}%` }} />
               </div>
             </div>
 
@@ -249,11 +248,8 @@ export default function Progress() {
                     ? `${quizBest.score} من ${quizBest.total} إجابات صحيحة`
                     : `${quizBest.score} of ${quizBest.total} correct answers`}
                 </p>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
-                  <div
-                    className="h-full rounded-full bg-primary"
-                    style={{ width: `${quizBest.percent}%` }}
-                  />
+                <div className="student-progress">
+                  <i style={{ width: `${quizBest.percent}%` }} />
                 </div>
               </>
             ) : (

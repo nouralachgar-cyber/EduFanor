@@ -238,29 +238,33 @@ export default function Quizzes() {
   return (
     <div className="page-container">
       <div className="page-content space-y-6">
-        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <span className="chip bg-highlight text-ink-soft">
-              <Sparkles className="h-3.5 w-3.5" />
-              {isAr ? 'تدرّب على المعرفة' : 'Practice your knowledge'}
-            </span>
-            <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              {databaseQuiz?.title || (isAr ? 'اختبار الإسعافات الأولية' : 'First Aid Knowledge Quiz')}
-            </h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
-              {isAr
-                ? 'اختبر معلوماتك الأساسية وتأكد من جاهزيتك للتعامل مع الحالات الطارئة.'
-                : 'Test your essential knowledge and evaluate your readiness for emergency situations.'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3">
-            <Award className="h-5 w-5 text-on-primary" />
+        <header className="student-hero p-6 sm:p-8">
+          <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
-                {isAr ? 'أفضل نتيجة' : 'Best score'}
+              <span className="chip bg-highlight text-ink-soft">
+                <Sparkles className="h-3.5 w-3.5" />
+                {isAr ? 'تدرّب على المعرفة' : 'Practice your knowledge'}
+              </span>
+              <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+                {databaseQuiz?.title || (isAr ? 'اختبار الإسعافات الأولية' : 'First Aid Knowledge Quiz')}
+              </h1>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
+                {isAr
+                  ? 'اختبر معلوماتك الأساسية وتأكد من جاهزيتك للتعامل مع الحالات الطارئة.'
+                  : 'Test your essential knowledge and evaluate your readiness for emergency situations.'}
               </p>
-              <p className="text-sm font-extrabold text-ink">{best ? `${best.percent}%` : '—'}</p>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface/80 px-4 py-3 backdrop-blur-sm">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Award className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
+                  {isAr ? 'أفضل نتيجة' : 'Best score'}
+                </p>
+                <p className="text-sm font-extrabold text-ink">{best ? `${best.percent}%` : '—'}</p>
+              </div>
             </div>
           </div>
         </header>

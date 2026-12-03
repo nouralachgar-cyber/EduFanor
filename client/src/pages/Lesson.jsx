@@ -225,26 +225,28 @@ export default function Lesson() {
           </div>
         </div>
 
-        <header className="grid gap-6 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-8">
-            <span className="chip bg-surface-2 text-ink-soft">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              {isAr ? 'درس تفاعلي متقدم' : 'Interactive advanced lesson'}
-            </span>
-            <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
-              {course.title}
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">{course.description}</p>
-          </div>
-          <div className="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
-            <span className="inline-flex items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2 text-[11px] font-bold text-ink-soft">
-              <Clock className="h-3.5 w-3.5 text-primary" />
-              {course.duration}
-            </span>
-            <span className="inline-flex items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2 text-[11px] font-bold text-ink-soft">
-              <Layers className="h-3.5 w-3.5 text-primary" />
-              {steps.length} {isAr ? 'خطوات' : 'steps'}
-            </span>
+        <header className="student-hero p-6 sm:p-8">
+          <div className="relative z-10 grid gap-6 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-8">
+              <span className="chip bg-surface-2 text-ink-soft">
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                {isAr ? 'درس تفاعلي متقدم' : 'Interactive advanced lesson'}
+              </span>
+              <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+                {course.title}
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">{course.description}</p>
+            </div>
+            <div className="flex flex-wrap gap-3 lg:col-span-4 lg:justify-end">
+              <span className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface/80 px-3.5 py-2 text-[11px] font-bold text-ink-soft backdrop-blur-sm">
+                <Clock className="h-3.5 w-3.5 text-primary" />
+                {course.duration}
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-xl border border-line bg-surface/80 px-3.5 py-2 text-[11px] font-bold text-ink-soft backdrop-blur-sm">
+                <Layers className="h-3.5 w-3.5 text-primary" />
+                {steps.length} {isAr ? 'خطوات' : 'steps'}
+              </span>
+            </div>
           </div>
         </header>
 
@@ -256,11 +258,8 @@ export default function Lesson() {
               </span>
               <span className="text-xs font-extrabold text-ink-soft">{progress}%</span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-primary to-positive-soft transition-all duration-500 ease-out"
-                style={{ width: `${progress}%` }}
-              />
+            <div className="student-progress h-2.5">
+              <i style={{ width: `${progress}%` }} />
             </div>
             <div className="flex gap-1.5 pt-1">
               {steps.map((step, index) => (

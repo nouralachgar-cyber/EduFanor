@@ -5,6 +5,7 @@ import { LayoutDashboard, BookOpen, Award, HelpCircle, Bot } from './icons';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 import Footer from './Footer';
+import '../styles/student.css';
 
 const mobileLinks = [
   { key: 'dashboard', path: '/dashboard', icon: LayoutDashboard },
@@ -28,7 +29,7 @@ export default function StudentLayout() {
 
       <Navbar />
 
-      <div className="mx-auto flex w-full max-w-[1800px] flex-1">
+      <div className="mx-auto flex w-full max-w-[1800px] flex-1 gap-2 lg:gap-4">
         <Sidebar />
         <main id="main-content" className="min-w-0 flex-1 pb-24 md:pb-0">
           <Outlet />
@@ -41,7 +42,7 @@ export default function StudentLayout() {
 
       <nav
         aria-label={t('nav.studentNavigation', 'Student navigation')}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-4px_16px_-8px_var(--palette-line)] backdrop-blur-xl dark:border-line dark:bg-scrim/95 md:hidden"
+        className="student-bottomnav fixed inset-x-0 bottom-0 z-40 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 md:hidden"
       >
         <ul className="mx-auto flex max-w-md items-center justify-between">
           {mobileLinks.map((link) => {

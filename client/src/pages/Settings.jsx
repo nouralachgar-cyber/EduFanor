@@ -22,15 +22,17 @@ export default function Settings() {
   return (
     <div className="page-container">
       <div className="page-content space-y-8">
-        <header>
-          <span className="chip bg-highlight text-ink-soft">
-            <SettingsIcon className="h-3.5 w-3.5" />
-            {t('nav.settings')}
-          </span>
-          <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            {t('settingsPage.title')}
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">{t('settingsPage.subtitle')}</p>
+        <header className="student-hero p-6 sm:p-8">
+          <div className="relative z-10">
+            <span className="chip bg-highlight text-ink-soft">
+              <SettingsIcon className="h-3.5 w-3.5" />
+              {t('nav.settings')}
+            </span>
+            <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+              {t('settingsPage.title')}
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">{t('settingsPage.subtitle')}</p>
+          </div>
         </header>
 
         <section className="card divide-y divide-line overflow-hidden">

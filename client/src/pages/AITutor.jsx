@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams, Link } from 'react-router-dom';
-import { useTheme } from '../context/ThemeContext';
 import {
   Bot,
   Sparkles,
@@ -82,7 +81,6 @@ function storeChatHistory(messages) {
 
 export default function AITutor() {
   const { t, i18n } = useTranslation();
-  const { isDark } = useTheme();
   const isAr = i18n.language === 'ar';
   const lang = isAr ? 'ar' : 'en';
   const [searchParams, setSearchParams] = useSearchParams();
@@ -103,17 +101,7 @@ export default function AITutor() {
       <div className="page-content space-y-6">
         {toastMsg && <Toast message={toastMsg} type="success" onClose={() => setToastMsg('')} />}
 
-        <header className="relative overflow-hidden rounded-3xl border border-line bg-card p-6 shadow-pop sm:p-8">
-          <div
-            className="pointer-events-none absolute inset-0 opacity-70"
-            style={{
-              background:
-                isDark
-                  ? 'radial-gradient(circle at 88% 10%, #BFA2DB, transparent 46%), radial-gradient(circle at 4% 100%, #BFA2DB, transparent 52%)'
-                  : 'radial-gradient(circle at 88% 10%, #D2A7C8, transparent 46%), radial-gradient(circle at 4% 100%, #EAD5E9, transparent 52%)',
-            }}
-            aria-hidden="true"
-          />
+        <header className="student-hero p-6 sm:p-8">
           <div className="relative z-10 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
               <span className="chip bg-highlight text-ink-soft">

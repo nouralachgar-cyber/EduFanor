@@ -117,7 +117,7 @@ export default function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b border-line bg-surface/95 backdrop-blur-xl transition-shadow duration-300 dark:border-line dark:bg-scrim/95 ${
+      className={`student-navbar sticky top-0 z-50 transition-shadow duration-300 ${
         scrolled ? 'shadow-md' : 'shadow-sm'
       }`}
     >

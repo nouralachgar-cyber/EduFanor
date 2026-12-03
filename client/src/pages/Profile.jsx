@@ -50,15 +50,17 @@ export default function Profile() {
   return (
     <div className="page-container">
       <div className="page-content space-y-8">
-        <header>
-          <span className="chip bg-highlight text-ink-soft">
-            <User className="h-3.5 w-3.5" />
-            {t('profilePage.title')}
-          </span>
-          <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            {isAr ? 'ملفك الشخصي' : 'Your profile'}
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">{t('profilePage.subtitle')}</p>
+        <header className="student-hero p-6 sm:p-8">
+          <div className="relative z-10">
+            <span className="chip bg-highlight text-ink-soft">
+              <User className="h-3.5 w-3.5" />
+              {t('profilePage.title')}
+            </span>
+            <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+              {isAr ? 'ملفك الشخصي' : 'Your profile'}
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">{t('profilePage.subtitle')}</p>
+          </div>
         </header>
 
         <div className="grid gap-5 lg:grid-cols-12">
