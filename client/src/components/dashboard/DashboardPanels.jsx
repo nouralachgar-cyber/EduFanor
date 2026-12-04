@@ -1,7 +1,12 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProgressRing from '../ProgressRing';
 import { formatCertificateDate } from '../../lib/certificateLayout';
+import {
+  getDailyPracticeQuestion,
+  getPracticeDayKey,
+} from '../../lib/practiceQuiz';
+import { recordActivity } from '../../lib/progress';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,6 +19,7 @@ import {
   Droplets,
   Flame,
   HeartPulse,
+  Lightbulb,
   Target,
   Wind,
   XCircle,
@@ -24,9 +30,13 @@ function categoryMeta(category, isAr) {
     case 'choking':
       return { Icon: Wind, label: isAr ? 'الاختناق' : 'Choking' };
     case 'burns':
-      return { Icon: Droplets, label: isAr ? 'الحروق' : 'Burns' };
-    default:
+      return { Icon: Flame, label: isAr ? 'الحروق' : 'Burns' };
+    case 'bleeding':
+      return { Icon: Droplets, label: isAr ? 'النزيف' : 'Bleeding' };
+    case 'cpr':
       return { Icon: HeartPulse, label: isAr ? 'الإنعاش القلبي' : 'CPR' };
+    default:
+      return { Icon: HeartPulse, label: isAr ? 'إسعافات أولية' : 'First aid' };
   }
 }
 
@@ -106,13 +116,30 @@ export function FeaturedCourse({ course, isAr, t, arrowClass }) {
           <div className="mt-5 max-w-md">
             <div className="flex items-center justify-between text-[11px] font-bold text-ink-soft">
               <span>
-                {isAr ? `الدرس ${nextLesson} من ${course.total}` : `Lesson ${nextLesson} of ${course.total}`}
+                {course.completed
+                  ? isAr
+                    ? 'أكملت جميع الدروس'
+                    : 'All lessons completed'
+                  : course.total
+                  ? isAr
+                    ? `الدرس ${nextLesson} من ${course.total}`
+                    : `Lesson ${nextLesson} of ${course.total}`
+                  : isAr
+                  ? 'لا توجد دروس بعد'
+                  : 'No lessons yet'}
               </span>
               <span>
                 {course.done} / {course.total}
               </span>
             </div>
-            <div className="student-progress mt-2">
+            <div
+              className="student-progress mt-2"
+              role="progressbar"
+              aria-label={course.title}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+            >
               <i style={{ width: `${percent}%` }} />
             </div>
           </div>
@@ -180,7 +207,7 @@ export function MomentumPanel({ isAr, t, streak, weekActivity, bestPercent, hasQ
               className="dash-week-dot"
               data-active={day.active ? 'true' : 'false'}
               data-today={day.isToday ? 'true' : 'false'}
-              aria-label={`${day.key}${day.active ? ' active' : ''}`}
+              aria-label={`${day.key}${day.active ? (isAr ? ' نشط' : ' active') : isAr ? ' غير نشط' : ''}`}
             >
               {day.active ? '•' : ''}
             </span>
@@ -298,7 +325,14 @@ export function CourseRail({ courseStats, certificatesByCourse, isAr, t }) {
                   <span>{course.duration}</span>
                   {course.completed && <CheckCircle2 className="h-3 w-3 text-positive-ink" />}
                 </div>
-                <div className="student-progress mt-2 h-1.5">
+                <div
+                  className="student-progress mt-2 h-1.5"
+                  role="progressbar"
+                  aria-label={course.title}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={percent}
+                >
                   <i style={{ width: `${percent}%` }} />
                 </div>
               </div>
@@ -381,7 +415,58 @@ export function ProfileCard({ user, isAr, t, studentId, certificatesCount, arrow
   );
 }
 
-export function DailyChallenge({ t, selectedOption, setSelectedOption }) {
+const DAILY_CHALLENGE_KEY = 'edu_daily_challenge_v1';
+
+function readDailyAnswer(questionId) {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(DAILY_CHALLENGE_KEY) || 'null');
+    if (
+      stored &&
+      stored.date === getPracticeDayKey() &&
+      stored.questionId === questionId &&
+      Number.isInteger(stored.answer)
+    ) {
+      return stored.answer;
+    }
+  } catch {
+    /* Storage can be unavailable. The challenge stays session-only. */
+  }
+  return null;
+}
+
+export function DailyChallenge({ isAr, t, courses = [] }) {
+  const question = useMemo(() => getDailyPracticeQuestion(isAr), [isAr]);
+  const [answered, setAnswered] = useState(() => readDailyAnswer(question.id));
+  const reviewCourse = useMemo(
+    () => (Array.isArray(courses) ? courses.find((course) => course.id === question.courseId) : null),
+    [courses, question.courseId]
+  );
+  const reviewHref = reviewCourse ? `/lesson?id=${encodeURIComponent(reviewCourse.id)}` : '/courses';
+
+  useEffect(() => {
+    setAnswered(readDailyAnswer(question.id));
+  }, [question.id]);
+
+  const isCorrect = answered === question.correct;
+
+  const choose = (index) => {
+    if (answered !== null) return;
+    setAnswered(index);
+    recordActivity();
+    try {
+      window.localStorage.setItem(
+        DAILY_CHALLENGE_KEY,
+        JSON.stringify({
+          date: getPracticeDayKey(),
+          questionId: question.id,
+          answer: index,
+        })
+      );
+    } catch {
+      /* Session-only when storage is unavailable. */
+    }
+  };
+
   return (
     <section className="dash-panel p-6 lg:col-span-7">
       <div className="flex items-start gap-3">
@@ -392,44 +477,102 @@ export function DailyChallenge({ t, selectedOption, setSelectedOption }) {
           <span className="inline-flex items-center rounded-full bg-caution-soft px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-caution-ink">
             {t('challenge.title')}
           </span>
-          <h2 className="mt-2 text-sm font-extrabold leading-snug text-ink">{t('challenge.question')}</h2>
+          <h2 className="mt-2 text-sm font-extrabold leading-snug text-ink">{question.question}</h2>
+          <p className="mt-1 text-[11px] font-semibold text-ink-soft">
+            {isAr
+              ? 'سؤال واحد من محتوى المساقات. لا نقاط ولا مكافآت — مجرد تدريب سريع.'
+              : 'One question from the course content. No points or rewards — just quick practice.'}
+          </p>
         </div>
       </div>
 
-      <div className="mt-4 space-y-2">
-        {[1, 2, 3].map((num) => {
-          const isSelected = selectedOption === num;
-          const isCorrect = num === 1;
+      <div className="mt-4 space-y-2" role="group" aria-label={t('challenge.title')}>
+        {question.options.map((option, index) => {
+          const isSelected = answered === index;
+          const isRight = index === question.correct;
+          const revealed = answered !== null;
           return (
             <button
-              key={num}
+              key={option}
               type="button"
-              onClick={() => setSelectedOption(num)}
-              className={`w-full rounded-xl border px-4 py-3 text-start text-xs font-bold transition-all duration-200 active:scale-[0.99] ${
-                isSelected && isCorrect
+              onClick={() => choose(index)}
+              disabled={revealed}
+              aria-pressed={isSelected}
+              className={`w-full rounded-xl border px-4 py-3 text-start text-xs font-bold transition-all duration-200 active:scale-[0.99] disabled:cursor-default ${
+                revealed && isRight
                   ? 'border-primary bg-positive-soft text-positive-ink'
-                  : isSelected
+                  : revealed && isSelected
                   ? 'border-line-strong bg-negative-soft text-negative-ink'
+                  : revealed
+                  ? 'border-line bg-surface-2 text-ink-soft opacity-70'
                   : 'border-line bg-surface-2 text-ink-soft hover:border-primary hover:bg-highlight'
               }`}
             >
-              {num}. {t(`challenge.opt${num}`)}
+              <span className="me-2 inline-flex h-5 w-5 items-center justify-center rounded-full border border-current/30 text-[10px]">
+                {index + 1}
+              </span>
+              {option}
             </button>
           );
         })}
       </div>
 
-      {selectedOption === 1 && (
-        <div className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-positive-soft p-4 text-xs font-bold text-positive-ink">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span>{t('challenge.correctMsg')}</span>
+      {answered !== null && (
+        <div
+          className={`mt-4 space-y-3 rounded-xl border p-4 ${
+            isCorrect
+              ? 'border-primary/40 bg-positive-soft text-positive-ink'
+              : 'border-line-strong/30 bg-negative-soft text-negative-ink'
+          }`}
+          role="status"
+          aria-live="polite"
+        >
+          <p className="flex items-center gap-2 text-xs font-extrabold">
+            {isCorrect ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+            {isCorrect
+              ? isAr
+                ? 'إجابة صحيحة.'
+                : 'Correct answer.'
+              : isAr
+              ? 'ليست الإجابة الصحيحة.'
+              : 'Not quite.'}
+          </p>
+          {!isCorrect && (
+            <p className="text-[11px] font-semibold leading-relaxed">
+              {isAr ? 'الإجابة الصحيحة: ' : 'Correct answer: '}
+              {question.options[question.correct]}
+            </p>
+          )}
+          <p className="flex items-start gap-2 text-[11px] leading-relaxed">
+            <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>{question.explanation}</span>
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={reviewHref}
+              className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-[10px] font-extrabold text-ink transition-colors hover:bg-highlight"
+            >
+              {reviewCourse
+                ? isAr
+                  ? 'راجع الدرس'
+                  : 'Review the lesson'
+                : isAr
+                ? 'تصفّح المساقات'
+                : 'Browse courses'}
+              {isAr ? <ArrowLeft className="h-3 w-3" /> : <ArrowRight className="h-3 w-3" />}
+            </Link>
+            <span className="text-[10px] font-semibold opacity-80">
+              {isAr ? 'سؤال جديد غداً.' : 'A new question tomorrow.'}
+            </span>
+          </div>
         </div>
       )}
-      {(selectedOption === 2 || selectedOption === 3) && (
-        <div className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-negative-soft p-4 text-xs font-bold text-negative-ink">
-          <XCircle className="h-5 w-5 shrink-0" />
-          <span>{t('challenge.wrongMsg')}</span>
-        </div>
+      {answered !== null && (
+        <p className="sr-only">
+          {isAr
+            ? 'تم قفل تحدي اليوم بعد الإجابة. لا تُمنح أي مكافآت.'
+            : 'Today’s challenge is locked after answering. No rewards are granted.'}
+        </p>
       )}
     </section>
   );

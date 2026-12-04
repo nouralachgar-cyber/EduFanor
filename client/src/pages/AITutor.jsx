@@ -194,6 +194,7 @@ function ChatPanel({ isAr, lang, t }) {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
+  const [notice, setNotice] = useState('');
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -299,7 +300,8 @@ function ChatPanel({ isAr, lang, t }) {
   const clearChat = () => {
     window.localStorage.removeItem(CHAT_KEY);
     setMessages([{ id: GREETING_ID, role: 'assistant', content: t('ai.chat.welcome'), local: true }]);
-    setToastMsg(isAr ? 'تم مسح المحادثة' : 'Conversation cleared');
+    setNotice(isAr ? 'تم مسح المحادثة' : 'Conversation cleared');
+    window.setTimeout(() => setNotice(''), 2500);
   };
 
   return (
@@ -319,6 +321,12 @@ function ChatPanel({ isAr, lang, t }) {
           {t('ai.chat.clear')}
         </button>
       </div>
+
+      {notice && (
+        <p className="border-b border-line bg-surface-2 px-4 py-2 text-[11px] font-bold text-ink-soft sm:px-6" role="status">
+          {notice}
+        </p>
+      )}
 
       <div ref={scrollRef} className="max-h-[62vh] min-h-[320px] flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6">
         {messages.map((message, index) => {

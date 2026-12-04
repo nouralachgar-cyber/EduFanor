@@ -1,6 +1,9 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { useCatalog } from '../context/CatalogContext';
+import useStudentProgress from '../hooks/useStudentProgress';
 import { getStudentId } from '../lib/progress';
 import {
   User,
@@ -10,6 +13,10 @@ import {
   Sparkles,
   Camera,
   ShieldCheck,
+  BookOpen,
+  Flame,
+  ArrowRight,
+  ArrowLeft,
 } from '../components/icons';
 
 const AVATARS = [
@@ -35,6 +42,10 @@ export default function Profile() {
 
   const email = user?.email || '';
   const studentId = getStudentId(email);
+
+  const { courses } = useCatalog();
+  const courseList = useMemo(() => (Array.isArray(courses) ? courses : []), [courses]);
+  const { totals, progressPercent, totalCompleted, streak } = useStudentProgress(courseList);
 
   const handleSave = (event) => {
     event.preventDefault();
@@ -76,7 +87,7 @@ export default function Profile() {
                   />
                 </div>
                 <span className="absolute -bottom-1 -end-1 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-on-primary shadow-md">
-                  <Camera className="h-4 w-4 text-primary" />
+                  <Camera className="h-4 w-4" aria-hidden="true" />
                 </span>
               </div>
 
@@ -93,6 +104,43 @@ export default function Profile() {
               <p className="mt-3 font-mono text-[10px] font-bold text-ink-soft">
                 {t('studentCard.idLabel')} {studentId}
               </p>
+
+              <div className="mt-5 grid w-full grid-cols-3 gap-2">
+                {[
+                  {
+                    icon: BookOpen,
+                    value: `${totals.done}/${totals.lessons}`,
+                    label: isAr ? 'دروس مكتملة' : 'Lessons done',
+                  },
+                  {
+                    icon: Sparkles,
+                    value: `${progressPercent}%`,
+                    label: isAr ? 'التقدّم' : 'Progress',
+                  },
+                  {
+                    icon: Flame,
+                    value: `${streak}`,
+                    label: isAr ? 'أيام متتالية' : 'Day streak',
+                  },
+                ].map((stat) => {
+                  const Icon = stat.icon;
+                  return (
+                    <div key={stat.label} className="rounded-xl border border-line bg-surface-2 px-2 py-2.5">
+                      <Icon className="mx-auto h-3.5 w-3.5 text-primary" />
+                      <p className="mt-1 text-sm font-extrabold text-ink">{stat.value}</p>
+                      <p className="mt-0.5 text-[9px] font-bold leading-tight text-ink-soft">{stat.label}</p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <Link
+                to="/progress"
+                className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-extrabold text-primary transition-colors hover:text-primary-hover"
+              >
+                {isAr ? `عرض ${totalCompleted} مساقاً مكتملاً` : `View ${totalCompleted} completed courses`}
+                {isAr ? <ArrowLeft className="h-3 w-3" /> : <ArrowRight className="h-3 w-3" />}
+              </Link>
             </div>
 
             <div className="mt-6 space-y-2.5 border-t border-line pt-5">
@@ -132,7 +180,7 @@ export default function Profile() {
 
           <section className="card p-6 sm:p-8 lg:col-span-7">
             {savedSuccess && (
-              <div className="mb-5 flex animate-fade-in items-center gap-2 rounded-xl bg-positive-soft p-3.5 text-xs font-bold text-positive-ink">
+              <div className="mb-5 flex animate-fade-in items-center gap-2 rounded-xl bg-positive-soft p-3.5 text-xs font-bold text-positive-ink" role="status">
                 <CheckCircle2 className="h-5 w-5 shrink-0" />
                 <span>{t('profilePage.successMsg')}</span>
               </div>

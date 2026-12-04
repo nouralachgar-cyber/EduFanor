@@ -256,6 +256,88 @@ html.dark .student-stat {
   opacity: 0.85;
 }
 
+/* ---------- Filters & segmented controls ---------- */
+
+.student-filterbar {
+  border-radius: var(--student-radius);
+  border: 1px solid var(--palette-line);
+  background: color-mix(in srgb, var(--palette-surface) 88%, transparent);
+  padding: 0.9rem;
+  box-shadow: var(--student-shadow-soft);
+}
+
+html.dark .student-filterbar {
+  background: rgba(46, 26, 46, 0.55);
+}
+
+.student-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  border: 1px solid var(--palette-line);
+  background: var(--palette-surface-2);
+  padding: 0.45rem 0.9rem;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: var(--palette-ink-soft);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.student-segment:hover {
+  border-color: var(--palette-line-strong);
+  color: var(--palette-ink);
+}
+
+.student-segment.is-active {
+  border-color: transparent;
+  background: var(--student-gradient);
+  color: #fdf8fd;
+  box-shadow: 0 10px 24px -16px rgba(86, 48, 84, 0.8);
+}
+
+/* ---------- Loading skeletons ---------- */
+
+.student-skeleton-card {
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid var(--palette-line);
+  background: var(--palette-surface);
+}
+
+.student-skeleton {
+  border-radius: 0.65rem;
+  background: linear-gradient(
+    100deg,
+    var(--palette-surface-2) 20%,
+    color-mix(in srgb, var(--palette-surface-2) 55%, var(--palette-surface)) 40%,
+    var(--palette-surface-2) 60%
+  );
+  background-size: 220% 100%;
+  animation: student-shimmer 1.35s ease-in-out infinite;
+}
+
+@keyframes student-shimmer {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+/* ---------- Focus visibility & keyboard support ---------- */
+
+.app-shell :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--palette-primary);
+  outline-offset: 2px;
+  border-radius: 0.6rem;
+}
+
 /* Lesson reading rhythm — scoped, shared LessonBlocks stays untouched. */
 .app-shell .prose {
   color: var(--palette-ink);
@@ -272,5 +354,20 @@ html.dark .student-stat {
 @media (prefers-reduced-motion: reduce) {
   .student-lift:hover {
     transform: none;
+  }
+
+  .app-shell .student-lift,
+  .app-shell .student-progress > i {
+    transition: none;
+  }
+
+  .student-skeleton {
+    animation: none;
+  }
+
+  .app-shell *,
+  .app-shell *::before,
+  .app-shell *::after {
+    scroll-behavior: auto !important;
   }
 }

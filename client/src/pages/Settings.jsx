@@ -57,6 +57,7 @@ export default function Settings() {
               <button
                 type="button"
                 onClick={() => i18n.changeLanguage('ar')}
+                aria-pressed={isAr}
                 className={`rounded-lg px-4 py-1.5 text-xs font-extrabold transition-colors ${
                   isAr ? 'bg-primary text-on-primary' : 'text-ink-soft hover:text-ink'
                 }`}
@@ -66,6 +67,7 @@ export default function Settings() {
               <button
                 type="button"
                 onClick={() => i18n.changeLanguage('en')}
+                aria-pressed={!isAr}
                 className={`rounded-lg px-4 py-1.5 text-xs font-extrabold transition-colors ${
                   !isAr ? 'bg-primary text-on-primary' : 'text-ink-soft hover:text-ink'
                 }`}

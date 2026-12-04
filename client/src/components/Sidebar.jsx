@@ -1,14 +1,27 @@
-﻿import React, { useContext } from 'react';
+﻿import React, { useContext, useMemo } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ShieldCheck, Sparkles } from './icons';
 import { AuthContext } from '../context/AuthContext';
-import { LayoutDashboard, BookOpen, Award, HelpCircle, Bot } from './icons';
+import { useCatalog } from '../context/CatalogContext';
+import useStudentProgress from '../hooks/useStudentProgress';
+import {
+  LayoutDashboard,
+  BookOpen,
+  Award,
+  HelpCircle,
+  Bot,
+  User,
+  Settings,
+} from './icons';
 
 export default function Sidebar() {
   const { t, i18n } = useTranslation();
   const { user } = useContext(AuthContext);
   const isAr = i18n.language === 'ar';
+  const { courses } = useCatalog();
+  const courseList = useMemo(() => (Array.isArray(courses) ? courses : []), [courses]);
+  const { totals, progressPercent, streak, loading } = useStudentProgress(courseList);
 
   const navLinks = [
     { name: t('nav.dashboard'), path: '/dashboard', icon: LayoutDashboard },
@@ -16,6 +29,8 @@ export default function Sidebar() {
     { name: t('nav.progress', 'Progress'), path: '/progress', icon: Award },
     { name: t('nav.quizzes', 'Quizzes'), path: '/quizzes', icon: HelpCircle },
     { name: t('nav.aiTutor'), path: '/ai-tutor', icon: Bot },
+    { name: t('nav.profile'), path: '/profile', icon: User },
+    { name: t('nav.settings'), path: '/settings', icon: Settings },
   ];
 
   return (
@@ -81,10 +96,30 @@ export default function Sidebar() {
               <span>{isAr ? 'الإنجاز الكلي' : 'Overall progress'}</span>
               <Sparkles className="h-3.5 w-3.5 text-lavender" />
             </div>
-            <p className="mt-2 font-display text-2xl font-semibold text-ink dark:text-on-dark">0%</p>
-            <div className="student-progress mt-2">
-              <i style={{ width: '0%' }} />
+            <p className="mt-2 font-display text-2xl font-semibold text-ink dark:text-on-dark">
+              {loading && !totals.lessons ? '—' : `${progressPercent}%`}
+            </p>
+            <div
+              className="student-progress mt-2"
+              role="progressbar"
+              aria-label={isAr ? 'الإنجاز الكلي' : 'Overall progress'}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Number.isFinite(progressPercent) ? progressPercent : 0}
+            >
+              <i style={{ width: `${progressPercent}%` }} />
             </div>
+            <p className="mt-2 text-[10px] font-semibold leading-relaxed text-ink-soft dark:text-muted">
+              {isAr
+                ? `${totals.done} من ${totals.lessons} درساً مكتملاً`
+                : `${totals.done} of ${totals.lessons} lessons completed`}
+              {streak > 0 && (
+                <span className="mt-1 flex items-center gap-1">
+                  <Sparkles className="h-3 w-3 text-lavender" />
+                  {isAr ? `${streak} أيام متتالية` : `${streak}-day streak`}
+                </span>
+              )}
+            </p>
           </div>
         </div>
       </div>

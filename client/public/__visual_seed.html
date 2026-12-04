@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>visual seed</title>
+  </head>
+  <body>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const to = params.get('to') || '/dashboard';
+      const lang = params.get('lang') || 'ar';
+      const theme = params.get('theme') || 'light';
+      const progress = params.get('progress') || 'some';
+      const email = 'noura@example.com';
+
+      localStorage.setItem(
+        'edu_user',
+        JSON.stringify({
+          _id: 'visual-user',
+          name: lang === 'ar' ? 'نورة لجار' : 'Noura Lajar',
+          email,
+          role: 'student',
+          legacy: true,
+        })
+      );
+      localStorage.setItem('edu_lang', lang);
+      localStorage.setItem('theme', theme);
+
+      if (progress === 'some') {
+        const today = new Date();
+        const keys = [0, 1, 3].map((offset) => {
+          const date = new Date(today);
+          date.setDate(today.getDate() - offset);
+          return `${date.getFullYear()}-${`${date.getMonth() + 1}`.padStart(2, '0')}-${`${date.getDate()}`.padStart(2, '0')}`;
+        });
+        localStorage.setItem('completed_cpr', 'true');
+        localStorage.setItem('completed_at_cpr', today.toISOString());
+        localStorage.setItem('edu_activity_dates', JSON.stringify(keys));
+        localStorage.setItem(
+          'edu_quiz_best',
+          JSON.stringify({ score: 8, total: 10, percent: 80, attemptedAt: today.toISOString() })
+        );
+        localStorage.setItem('user_bio', lang === 'ar' ? 'طالبة إسعافات أولية مهتمة بالتعلّم المستمر.' : 'First-aid student focused on continuous learning.');
+      } else {
+        localStorage.removeItem('completed_cpr');
+        localStorage.removeItem('completed_at_cpr');
+        localStorage.removeItem('edu_activity_dates');
+        localStorage.removeItem('edu_quiz_best');
+        localStorage.removeItem('user_bio');
+      }
+
+      window.location.replace(to);
+    </script>
+  </body>
+</html>

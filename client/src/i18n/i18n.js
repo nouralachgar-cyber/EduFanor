@@ -195,6 +195,7 @@ auth: {
         cpr: "إنعاش قلبي (CPR)",
         choking: "حالات الاختناق",
         burns: "الحروق والإصابات",
+        bleeding: "النزيف",
         searchPlaceholder: "ابحث عن مساق أو مهارة إسعافية..."
       },
       challenge: {
@@ -691,6 +692,7 @@ auth: {
         cpr: "CPR Basics",
         choking: "Choking Relief",
         burns: "Burns & Wounds",
+        bleeding: "Bleeding",
         searchPlaceholder: "Search courses or first aid skills..."
       },
       challenge: {

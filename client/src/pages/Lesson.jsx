@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
@@ -6,17 +6,18 @@ import {
   ArrowLeft,
   ShieldAlert,
   CheckCircle2,
+  Circle,
   BookOpen,
   Clock,
   Layers,
   Sparkles,
-  Lock,
-  PlayCircle
+  Lock
 } from '../components/icons';
 import Toast from '../components/Toast';
 import LessonBlocks from '../components/LessonBlocks';
 import AiLessonTools, { stepContentText } from '../components/ai/AiLessonTools';
 import { useCatalog } from '../context/CatalogContext';
+import useStudentProgress from '../hooks/useStudentProgress';
 import {
   completeVerifiedLesson,
   isCourseCompleted,
@@ -49,10 +50,15 @@ export default function Lesson() {
   const { courses } = useCatalog();
   const courseList = Array.isArray(courses) ? courses : [];
   const course = courseList.find((item) => item.id === courseId) || courseList[0];
+  const { completedStepIds, loading: progressLoading, refresh: refreshProgress } = useStudentProgress(courseList);
+  const resumedCourseRef = useRef('');
 
-  const steps = course?.steps || [];
+  const steps = useMemo(() => course?.steps || [], [course]);
   const activeStep = steps[currentStep] || steps[0];
-  const progress = steps.length > 0 ? Math.round(((currentStep + 1) / steps.length) * 100) : 0;
+  const isStepDone = (step) =>
+    Boolean(step) && (completed || completedStepIds.has(String(step.id || step._id)));
+  const completedStepsCount = steps.filter(isStepDone).length;
+  const progress = steps.length ? Math.round((completedStepsCount / steps.length) * 100) : 0;
 
   // تحويل رابط يوتيوب العادي إلى رابط Embed مدمج للتفرج وسط الموقع
   const getEmbedYouTubeUrl = (url) => {
@@ -100,6 +106,34 @@ export default function Lesson() {
       recordCourseStart(courseId);
     }
   }, [courseId]);
+
+  // Ensure a different course always starts from the first step.
+  useEffect(() => {
+    setCurrentStep(0);
+    setMaxUnlockedStep(0);
+    setSelectedQuizOpt(null);
+    setQuizPassed(false);
+    setCompleted(isCourseCompleted(courseId));
+  }, [courseId]);
+
+  // Unlock and resume from the first unfinished lesson once real progress loads.
+  useEffect(() => {
+    if (progressLoading || !steps.length) return;
+    const doneCount = completed
+      ? steps.length
+      : steps.filter((step) => completedStepIds.has(String(step.id || step._id))).length;
+    const unlocked = Math.min(doneCount, steps.length - 1);
+    setMaxUnlockedStep((previous) => Math.max(previous, unlocked));
+
+    if (resumedCourseRef.current === courseId) return;
+    resumedCourseRef.current = courseId;
+    const firstIncomplete = steps.findIndex(
+      (step) => !completedStepIds.has(String(step.id || step._id))
+    );
+    if (firstIncomplete > 0 && firstIncomplete < steps.length) {
+      setCurrentStep(firstIncomplete);
+    }
+  }, [completed, completedStepIds, courseId, progressLoading, steps]);
 
   // إعادة ضبط حالة الاختبار عند الانتقال لخطوة جديدة
   useEffect(() => {
@@ -171,6 +205,7 @@ export default function Lesson() {
   const handleAdvance = async () => {
     const result = await completeActiveLesson();
     if (!result) return;
+    refreshProgress();
     if (result.achievementCreated) {
       navigate('/dashboard', { state: { celebrateAchievement: true } });
       return;
@@ -183,6 +218,7 @@ export default function Lesson() {
   const handleFinishCourse = async () => {
     const result = await completeActiveLesson();
     if (!result) return;
+    refreshProgress();
     markCourseCompleted(courseId);
     setCompleted(true);
     if (result.achievementCreated) {
@@ -258,7 +294,14 @@ export default function Lesson() {
               </span>
               <span className="text-xs font-extrabold text-ink-soft">{progress}%</span>
             </div>
-            <div className="student-progress h-2.5">
+            <div
+              className="student-progress h-2.5"
+              role="progressbar"
+              aria-label={t('lessonPage.progressLabel')}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+            >
               <i style={{ width: `${progress}%` }} />
             </div>
             <div className="flex gap-1.5 pt-1">
@@ -268,6 +311,7 @@ export default function Lesson() {
                   type="button"
                   disabled={index > maxUnlockedStep}
                   onClick={() => setCurrentStep(index)}
+                  aria-current={index === currentStep ? 'step' : undefined}
                   className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
                     index <= currentStep ? 'bg-primary' : index <= maxUnlockedStep ? 'bg-primary/60' : 'bg-line cursor-not-allowed'
                   }`}
@@ -342,7 +386,9 @@ export default function Lesson() {
                       key={optIdx}
                       type="button"
                       onClick={() => handleQuizAnswer(optIdx, activeStep.quiz.correctIndex ?? 0)}
-                      className={`w-full text-start px-4 py-3 rounded-xl border text-xs font-bold transition-all ${
+                      disabled={quizPassed}
+                      aria-pressed={selectedQuizOpt === optIdx}
+                      className={`w-full text-start px-4 py-3 rounded-xl border text-xs font-bold transition-all disabled:cursor-default ${
                         selectedQuizOpt === optIdx
                           ? optIdx === (activeStep.quiz.correctIndex ?? 0)
                             ? 'bg-positive-soft text-positive-ink border-primary'
@@ -365,12 +411,26 @@ export default function Lesson() {
             <ol className="space-y-3">
               {steps.map((step, index) => {
                 const isLocked = index > maxUnlockedStep;
+                const isDone = isStepDone(step);
+                const statusLabel = isLocked
+                  ? isAr
+                    ? 'مقفل'
+                    : 'Locked'
+                  : isDone
+                  ? isAr
+                    ? 'مكتمل'
+                    : 'Completed'
+                  : isAr
+                  ? 'متاح'
+                  : 'Available';
                 return (
                   <li key={step.id || step._id || index}>
                     <button
                       type="button"
                       disabled={isLocked}
                       onClick={() => !isLocked && setCurrentStep(index)}
+                      aria-current={index === currentStep ? 'step' : undefined}
+                      aria-label={`${step.title} — ${statusLabel}`}
                       className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-bold transition-colors ${
                         index === currentStep
                           ? 'bg-highlight text-ink-soft'
@@ -382,14 +442,24 @@ export default function Lesson() {
                       <div className="flex items-center gap-2.5">
                         <span
                           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] ${
-                            index === currentStep ? 'bg-primary text-on-primary' : 'bg-surface-2'
+                            index === currentStep
+                              ? 'bg-primary text-on-primary'
+                              : isDone
+                              ? 'bg-positive-soft text-positive-ink'
+                              : 'bg-surface-2'
                           }`}
                         >
                           {index + 1}
                         </span>
                         <span className="truncate max-w-[160px]">{step.title}</span>
                       </div>
-                      {isLocked ? <Lock className="h-3.5 w-3.5 text-ink-soft" /> : <CheckCircle2 className="h-3.5 w-3.5 text-positive-ink" />}
+                      {isLocked ? (
+                        <Lock className="h-3.5 w-3.5 text-ink-soft" />
+                      ) : isDone ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-positive-ink" />
+                      ) : (
+                        <Circle className="h-3.5 w-3.5 text-ink-soft" />
+                      )}
                     </button>
                   </li>
                 );

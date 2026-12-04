@@ -1,17 +1,12 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import useCertificates from '../hooks/useCertificates';
+import useStudentProgress from '../hooks/useStudentProgress';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
 import { Flame, HeartPulse, Sparkles, Wind, X, Zap } from '../components/icons';
-import {
-  getActivityDates,
-  getLearningStreak,
-  getQuizBest,
-  getStudentId,
-  isCourseCompleted,
-} from '../lib/progress';
+import { getStudentId } from '../lib/progress';
 import { apiRequest, getStoredToken } from '../lib/api';
 import AchievementPanel from '../components/achievement/AchievementPanel';
 import DashboardHero from '../components/dashboard/DashboardHero';
@@ -26,41 +21,6 @@ import {
 } from '../components/dashboard/DashboardPanels';
 import '../styles/dashboard.css';
 
-const dayKey = (value) => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return `${date.getFullYear()}-${`${date.getMonth() + 1}`.padStart(2, '0')}-${`${date.getDate()}`.padStart(2, '0')}`;
-};
-
-function streakFromDates(dates) {
-  const keys = new Set(dates.filter(Boolean));
-  if (keys.size === 0) return 0;
-  const cursor = new Date();
-  if (!keys.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
-  let streak = 0;
-  while (keys.has(dayKey(cursor))) {
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  return streak;
-}
-
-function buildWeekActivity(remote) {
-  const activeKeys = new Set(
-    [
-      ...(remote?.events || []).map((event) => dayKey(event.occurredAt)),
-      ...getActivityDates(),
-    ].filter(Boolean)
-  );
-  const today = new Date();
-  return Array.from({ length: 7 }).map((_, index) => {
-    const date = new Date(today);
-    date.setDate(today.getDate() - (6 - index));
-    const key = dayKey(date);
-    return { key, date, active: activeKeys.has(key), isToday: index === 6 };
-  });
-}
-
 export default function Dashboard() {
   const { t, i18n } = useTranslation();
   const { user } = useContext(AuthContext);
@@ -69,34 +29,27 @@ export default function Dashboard() {
   const isAr = i18n.language === 'ar';
 
   const [guideModalOpen, setGuideModalOpen] = useState(false);
-  const [selectedOption, setSelectedOption] = useState(null);
-  const [remote, setRemote] = useState(null);
   const [achievementResponse, setAchievementResponse] = useState(null);
 
   const { courses } = useCatalog();
   const { certificates, byCourse: certificatesByCourse } = useCertificates();
   const courseList = useMemo(() => (Array.isArray(courses) ? courses : []), [courses]);
+  const {
+    courseStats,
+    totals,
+    totalCompleted,
+    progressPercent,
+    bestPercent,
+    hasQuizAttempt,
+    streak,
+    weekActivity,
+  } = useStudentProgress(courseList);
   const achievementUserId = String(user?._id || user?.id || user?.email || '');
   const currentAchievementResponse =
     achievementResponse?.userId === achievementUserId ? achievementResponse : null;
   const achievementData = currentAchievementResponse?.data || null;
   const achievementLoading = Boolean(achievementUserId && !currentAchievementResponse);
   const achievementError = Boolean(currentAchievementResponse?.error);
-
-  useEffect(() => {
-    if (!getStoredToken()) return undefined;
-    let cancelled = false;
-    apiRequest('/progress/me', { auth: true })
-      .then((data) => {
-        if (!cancelled) setRemote(data);
-      })
-      .catch(() => {
-        /* Local progress remains available when the server is offline. */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     if (user?.role !== 'student' || !getStoredToken()) return undefined;
@@ -123,82 +76,14 @@ export default function Dashboard() {
     }
   }, [location.pathname, location.state, navigate]);
 
-  const remoteCompletedIds = useMemo(
-    () =>
-      new Set(
-        (remote?.progress?.completedLessons || []).map((lesson) =>
-          String(lesson?._id || lesson)
-        )
-      ),
-    [remote]
-  );
-
-  const remoteCourseCounts = useMemo(() => {
-    const counts = new Map();
-    (remote?.progress?.completedLessons || []).forEach((lesson) => {
-      const slug = lesson?.course?.slug;
-      if (!slug) return;
-      counts.set(slug, (counts.get(slug) || 0) + 1);
-    });
-    return counts;
-  }, [remote]);
-
-  const courseStats = useMemo(
-    () =>
-      courseList.map((course) => {
-        const lessonIds = (course.steps || []).map((step) => String(step.id));
-        const total = course.lessons || lessonIds.length || 1;
-        const completedFromIds = lessonIds.filter((id) => remoteCompletedIds.has(id)).length;
-        const completedFromSlug = remoteCourseCounts.get(course.id) || 0;
-        const serverDone = Math.max(completedFromIds, completedFromSlug);
-        const localDone = isCourseCompleted(course.id);
-        const done = localDone ? total : Math.min(total, serverDone);
-        const percent = Math.round((done / total) * 100);
-        return {
-          ...course,
-          completed: percent >= 100,
-          certificate: certificatesByCourse[course.id] || null,
-          done,
-          total,
-          percent,
-        };
-      }),
-    [courseList, remoteCompletedIds, remoteCourseCounts, certificatesByCourse]
-  );
-
-  const totals = useMemo(
-    () =>
-      courseStats.reduce(
-        (accumulator, course) => ({
-          lessons: accumulator.lessons + course.total,
-          done: accumulator.done + course.done,
-        }),
-        { lessons: 0, done: 0 }
-      ),
-    [courseStats]
-  );
-
-  const totalCompleted = courseStats.filter((course) => course.completed).length;
-  const progressPercent = totals.lessons
-    ? Math.round((totals.done / totals.lessons) * 100)
-    : 0;
-
-  const serverQuizBest = Math.max(
-    0,
-    ...(remote?.progress?.quizAttempts || []).map((attempt) => Number(attempt.score) || 0)
-  );
-  const localQuizBest = getQuizBest();
-  const bestPercent = Math.max(localQuizBest?.percent || 0, serverQuizBest);
-  const hasQuizAttempt =
-    Boolean(localQuizBest) || (remote?.progress?.quizAttempts || []).length > 0;
-
-  const remoteStreak = streakFromDates([
-    ...(remote?.events || []).map((event) => dayKey(event.occurredAt)),
-    ...getActivityDates(),
-  ]);
-  const streak = Math.max(getLearningStreak(), remoteStreak);
-
-  const weekActivity = useMemo(() => buildWeekActivity(remote), [remote]);
+  useEffect(() => {
+    if (!guideModalOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setGuideModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [guideModalOpen]);
 
   const studentId = getStudentId(user?.email);
   const firstName = user?.name ? user.name.split(' ')[0] : t('dashboard.studentName');
@@ -269,11 +154,7 @@ export default function Dashboard() {
         </div>
 
         <div className="grid gap-5 lg:grid-cols-12">
-          <DailyChallenge
-            t={t}
-            selectedOption={selectedOption}
-            setSelectedOption={setSelectedOption}
-          />
+          <DailyChallenge isAr={isAr} t={t} courses={courseList} />
           <CertificatesPanel
             certificates={certificates}
             isAr={isAr}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -10,9 +10,11 @@ import {
   ArrowRight,
   ArrowLeft,
   Sparkles,
+  Lightbulb,
 } from '../components/icons';
 import { getQuizBest, saveQuizResult } from '../lib/progress';
 import { apiRequest } from '../lib/api';
+import { getPracticeQuestions } from '../lib/practiceQuiz';
 import AchievementCelebration from '../components/achievement/AchievementCelebration';
 
 export default function Quizzes() {
@@ -100,41 +102,16 @@ export default function Quizzes() {
     };
   }, [isAr, lessonIdParam, quizIdParam, quizQueryKey, t]);
 
-  const fallbackQuestions = [
-    {
-      question: isAr
-        ? 'ما هو المعدل الصحيح للضغطات الصدرية أثناء الإنعاش القلبي الرئوي (CPR)؟'
-        : 'What is the correct rate for chest compressions during CPR?',
-      options: [
-        isAr ? '60 - 80 ضغطة في الدقيقة' : '60 - 80 compressions per minute',
-        isAr ? '100 - 120 ضغطة في الدقيقة' : '100 - 120 compressions per minute',
-        isAr ? '140 - 160 ضغطة في الدقيقة' : '140 - 160 compressions per minute',
-      ],
-      correct: 1,
-    },
-    {
-      question: isAr
-        ? 'ما هو الإجراء الأول الصحيح عند التعامل مع شخص يغص ويتعذر عليه التنفس؟'
-        : 'What is the first step when aiding a conscious choking adult?',
-      options: [
-        isAr ? 'إعطاؤه الماء فوراً' : 'Give them water immediately',
-        isAr ? 'تطبيق 5 ضربات على الظهر و5 ضغطات على البطن' : 'Perform 5 back blows and 5 abdominal thrusts',
-        isAr ? 'جعله يستلقي على ظهره' : 'Lay them flat on their back',
-      ],
-      correct: 1,
-    },
-    {
-      question: isAr
-        ? 'كيف يجب التعامل مع الحروق البسيطة من الدرجة الأولى؟'
-        : 'How should you treat a minor first-degree burn?',
-      options: [
-        isAr ? 'وضع الثلج المباشر على الحرق' : 'Apply ice directly to the burn',
-        isAr ? 'تبريد مكان الحرق بالماء الفاتر المنساب لمدة 10-15 دقيقة' : 'Cool under cool running water for 10-15 minutes',
-        isAr ? 'دهن مكان الحرق بالمعجون' : 'Apply toothpaste to the burn',
-      ],
-      correct: 1,
-    },
-  ];
+  const fallbackQuestions = useMemo(
+    () =>
+      getPracticeQuestions(isAr).map((question) => ({
+        question: question.question,
+        options: question.options,
+        correct: question.correct,
+        explanation: question.explanation,
+      })),
+    [isAr]
+  );
 
   const questions = databaseQuiz?.questions?.length ? databaseQuiz.questions : fallbackQuestions;
 
@@ -337,19 +314,32 @@ export default function Quizzes() {
             )}
 
             {isAnswered && (
-              <div className="flex animate-fade-in flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-                <p className={`flex items-center gap-2 text-xs font-bold ${hasAnswerKey && selectedOption === active.correct ? 'text-positive-ink' : 'text-ink-soft'}`}>
-                  {answerFeedback}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  disabled={submitting}
-                  className="btn-primary px-6 text-xs disabled:cursor-wait disabled:opacity-60"
-                >
-                  {nextButtonLabel}
-                  {isAr ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
-                </button>
+              <div className="animate-fade-in space-y-4 border-t border-line pt-5">
+                {active.explanation && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-line bg-surface-2/70 p-4">
+                    <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-caution-ink" aria-hidden="true" />
+                    <div>
+                      <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
+                        {isAr ? 'الشرح' : 'Explanation'}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-ink-soft">{active.explanation}</p>
+                    </div>
+                  </div>
+                )}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className={`flex items-center gap-2 text-xs font-bold ${hasAnswerKey && selectedOption === active.correct ? 'text-positive-ink' : 'text-ink-soft'}`}>
+                    {answerFeedback}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    disabled={submitting}
+                    className="btn-primary px-6 text-xs disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {nextButtonLabel}
+                    {isAr ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
             )}
           </section>
