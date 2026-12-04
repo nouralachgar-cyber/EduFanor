@@ -289,7 +289,7 @@ const TifaPet = ({ reduceMotion, isAr }) => {
       animateRef.current = null;
       window.removeEventListener('resize', handleResize);
       container.removeEventListener('click', handleClick);
-      if (renderer?.domElement && container.contains(renderer.domElement)) {
+      if (renderer?.domElement?.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
       if (bodyRef.current) {

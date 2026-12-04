@@ -81,7 +81,7 @@ export function FeaturedCourse({ course, isAr, t, arrowClass }) {
   const meta = `${course.duration} · ${course.lessons} ${t('coursesPage.lessonsCount')} · ${course.level}`;
 
   return (
-    <section className="dash-panel relative overflow-hidden p-6 sm:p-8 lg:col-span-8">
+    <section className="dash-panel relative p-6 sm:p-8 lg:col-span-8">
       <div
         className="pointer-events-none absolute -end-20 -top-24 h-64 w-64 rounded-full bg-primary/10 blur-3xl"
         aria-hidden="true"

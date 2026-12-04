@@ -23,7 +23,7 @@ export default function SignalsStrip({
   const courseSegments = courseStats.slice(0, 12);
 
   return (
-    <section className="dash-panel overflow-hidden">
+    <section className="dash-panel">
       <div className="grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x lg:rtl:divide-x-reverse">
         {/* Completion */}
         <div className="p-5 sm:p-6">
