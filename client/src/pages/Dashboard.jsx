@@ -19,6 +19,7 @@ import {
   MomentumPanel,
   ProfileCard,
 } from '../components/dashboard/DashboardPanels';
+import TifaPet from '../components/tifa/TifaPet';
 import '../styles/dashboard.css';
 
 export default function Dashboard() {
@@ -97,7 +98,8 @@ export default function Dashboard() {
 
   return (
     <div className="page-container min-h-full antialiased">
-      <div className="page-content space-y-5 sm:space-y-6">
+      <div className="page-content space-y-5 sm:space-y-6" style={{ position: 'relative' }}>
+        <TifaPet reduceMotion={false} isAr={isAr} />
         <DashboardHero
           firstName={firstName}
           isAr={isAr}

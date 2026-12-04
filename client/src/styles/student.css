@@ -155,6 +155,9 @@ html.dark .student-progress > i {
     linear-gradient(180deg, rgba(253, 248, 253, 0.92), rgba(253, 248, 253, 0.86));
   backdrop-filter: saturate(140%) blur(18px);
   -webkit-backdrop-filter: saturate(140%) blur(18px);
+  isolation: isolate;
+  z-index: 10;
+  position: relative;
 }
 
 html.dark .student-navbar {
