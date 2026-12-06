@@ -84,11 +84,14 @@ const submitQuizAttempt = async (req, res) => {
       return res.status(400).json({ message: 'Provide one valid answer for every question.', code: 'INVALID_ANSWERS' });
     }
 
-    const correct = answers.reduce(
-      (count, answer, index) =>
-        count + (answer === quiz.questions[index].correctAnswer ? 1 : 0),
-      0
-    );
+    const review = quiz.questions.map((question, index) => ({
+      index,
+      selectedAnswer: answers[index],
+      correctAnswer: question.correctAnswer,
+      isCorrect: answers[index] === question.correctAnswer,
+      explanation: question.explanation || {}
+    }));
+    const correct = review.filter((item) => item.isCorrect).length;
     const percent = Math.round((correct / quiz.questions.length) * 100);
     const passingScore = Number.isFinite(quiz.passingScore) ? quiz.passingScore : 70;
     const passed = percent >= passingScore;
@@ -140,6 +143,7 @@ const submitQuizAttempt = async (req, res) => {
     const result = await getOrCreateLearningAchievement(req.user._id);
     return res.json({
       score: { correct, total: quiz.questions.length, percent, passed, passingScore },
+      review,
       certificate,
       certificateIssued,
       achievement: result.achievement

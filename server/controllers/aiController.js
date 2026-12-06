@@ -36,7 +36,7 @@ function send(error, lang, res) {
       console.error('[ai][diagnostic]', {
         requestId: req.aiRequestId || req.headers?.['x-request-id'] || 'n/a',
         endpoint,
-        provider: 'Groq',
+        provider: grokService.aiApiBase || 'unknown',
         keySource: grokService.apiKeySource(),
         configuredModel,
         resolvedModel: error.resolvedModel || null,

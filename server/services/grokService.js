@@ -19,16 +19,32 @@ class AiServiceError extends Error {
   }
 }
 
-const apiKey = () => (process.env.GROQ_API_KEY || '').trim();
+// Canonical name is GROQ_API_KEY (see server/.env.example); GROK_API_KEY
+// is accepted as a legacy alias for deployments configured before the rename.
+const apiKey = () => (process.env.GROQ_API_KEY || process.env.GROK_API_KEY || '').trim();
 
-const apiKeySource = () => (apiKey() ? 'GROQ_API_KEY' : null);
+const apiKeySource = () => {
+  if ((process.env.GROQ_API_KEY || '').trim()) return 'GROQ_API_KEY';
+  if ((process.env.GROK_API_KEY || '').trim()) return 'GROK_API_KEY';
+  return null;
+};
+
+const providerHost = () => {
+  try {
+    return new URL(AI_API_BASE).host;
+  } catch {
+    return 'the AI provider';
+  }
+};
 
 const isConfigured = () => Boolean(apiKey());
 
 if (isConfigured()) {
-  console.log(`[ai] Groq API key loaded from ${apiKeySource()}`);
+  console.log(`[ai] AI API key loaded from ${apiKeySource()} (base: ${AI_API_BASE})`);
 } else {
-  console.warn('[ai] No Groq API key configured. Set GROQ_API_KEY in server/.env.');
+  console.warn(
+    '[ai] No AI API key configured. Set GROQ_API_KEY (or legacy alias GROK_API_KEY) in server/.env.'
+  );
 }
 
 function providerErrorText(data) {
@@ -91,7 +107,11 @@ async function listModels({ force = false } = {}) {
     return modelCache.available;
   }
   if (!isConfigured()) {
-    throw new AiServiceError('AI service is not configured on the server.', 'AI_NOT_CONFIGURED', 503);
+    throw new AiServiceError(
+      'AI service is not configured on the server. Set GROQ_API_KEY in server/.env.',
+      'AI_NOT_CONFIGURED',
+      503
+    );
   }
   try {
     const response = await axios.get(`${AI_API_BASE}/models`, {
@@ -109,8 +129,8 @@ async function listModels({ force = false } = {}) {
       });
       const error = new AiServiceError(
         invalidKey
-          ? 'The configured AI key was rejected by Groq.'
-          : 'Groq rejected the model discovery request.',
+          ? `The configured AI key was rejected by ${providerHost()}.`
+          : `The AI provider (${providerHost()}) rejected the model discovery request.`,
         invalidKey ? 'AI_KEY_INVALID' : 'AI_UPSTREAM_ERROR',
         502
       );
@@ -176,7 +196,7 @@ async function resolveModel({ force = false } = {}) {
   const chosen = pickChatModel(ids);
   if (!chosen) {
     const noModelError = new AiServiceError(
-      'No chat-capable Groq model is available for this key.',
+      `No chat-capable model is available for this key at ${providerHost()}.`,
       'AI_NO_MODEL',
       502
     );
@@ -197,7 +217,11 @@ async function chatCompletion({
   json = false,
 } = {}) {
   if (!isConfigured()) {
-    throw new AiServiceError('AI service is not configured on the server.', 'AI_NOT_CONFIGURED', 503);
+    throw new AiServiceError(
+      'AI service is not configured on the server. Set GROQ_API_KEY in server/.env.',
+      'AI_NOT_CONFIGURED',
+      503
+    );
   }
   if (!Array.isArray(messages) || messages.length === 0) {
     throw new AiServiceError('AI request is missing messages.', 'AI_BAD_REQUEST', 400);
@@ -276,14 +300,22 @@ async function chatCompletion({
       }
 
       if (isInvalidKeyError(status, data)) {
-        throw new AiServiceError('The configured AI key was rejected by Groq.', 'AI_KEY_INVALID', 502);
+        throw new AiServiceError(
+          `The configured AI key was rejected by ${providerHost()}.`,
+          'AI_KEY_INVALID',
+          502
+        );
       }
       if (status === 400 && attemptJson) {
         attemptJson = false;
         continue;
       }
       if (status === 400) {
-        throw new AiServiceError('Groq rejected the AI request payload.', 'AI_BAD_REQUEST', 502);
+        throw new AiServiceError(
+          `The AI provider (${providerHost()}) rejected the request payload.`,
+          'AI_BAD_REQUEST',
+          502
+        );
       }
       if (status === 404) {
         if (!model && attempt < 2) {
@@ -381,6 +413,7 @@ module.exports = {
   AiServiceError,
   isConfigured,
   apiKeySource,
+  aiApiBase: AI_API_BASE,
   listModels,
   resolveModel,
   chatCompletion,

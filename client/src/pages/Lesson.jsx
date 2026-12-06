@@ -6,12 +6,16 @@ import {
   ArrowLeft,
   ShieldAlert,
   CheckCircle2,
+  XCircle,
   Circle,
   BookOpen,
   Clock,
   Layers,
   Sparkles,
-  Lock
+  Lock,
+  Lightbulb,
+  Loader2,
+  RefreshCw
 } from '../components/icons';
 import Toast from '../components/Toast';
 import LessonBlocks from '../components/LessonBlocks';
@@ -19,9 +23,12 @@ import AiLessonTools, { stepContentText } from '../components/ai/AiLessonTools';
 import { useCatalog } from '../context/CatalogContext';
 import useStudentProgress from '../hooks/useStudentProgress';
 import { getStoredToken } from '../lib/api';
-import { completeVerifiedLesson, isCourseCompleted, markCourseCompleted, recordActivity, recordCourseStart, startVerifiedLesson } from '../lib/progress';
+import { completeVerifiedLesson, isCourseCompleted, markCourseCompleted, recordActivity, recordCourseStart, saveQuizResult, startVerifiedLesson } from '../lib/progress';
 import { apiRequest } from '../lib/api';
+import { buildQuizReview, localizeQuizText, summarizeQuizReview } from '../lib/quizFeedback';
 import { emitTifaEvent, TIFA_EVENTS } from '../lib/tifaState';
+
+const QUIZ_SUBMIT_TIMEOUT_MS = 30000;
 
 export default function Lesson() {
   const { t, i18n } = useTranslation();
@@ -38,8 +45,11 @@ export default function Lesson() {
   const [showQuiz, setShowQuiz] = useState(false);
   const [quiz, setQuiz] = useState(null);
   const [quizLoadError, setQuizLoadError] = useState('');
+  const [quizLoaded, setQuizLoaded] = useState(false);
   const [selectedAnswers, setSelectedAnswers] = useState({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [quizSubmitting, setQuizSubmitting] = useState(false);
+  const [quizResult, setQuizResult] = useState(null);
   const [nextLessonId, setNextLessonId] = useState('');
   const [showCourseCompletion, setShowCourseCompletion] = useState(false);
   const [showNextLesson, setShowNextLesson] = useState(false);
@@ -51,6 +61,7 @@ export default function Lesson() {
   const course = courseList.find((item) => item.id === courseId) || courseList[0];
   const { completedStepIds, loading: progressLoading, refresh: refreshProgress } = useStudentProgress(courseList);
   const resumedCourseRef = useRef('');
+  const quizCardRef = useRef(null);
 
   const steps = useMemo(() => course?.steps || [], [course]);
   const activeStep = steps[currentStep] || steps[0];
@@ -58,6 +69,28 @@ export default function Lesson() {
     Boolean(step) && (completed || completedStepIds.has(String(step.id || step._id)));
   const completedStepsCount = steps.filter(isStepDone).length;
   const progress = steps.length ? Math.round((completedStepsCount / steps.length) * 100) : 0;
+
+  // Next Step gating: while a quiz is present on this step, progression
+  // requires every question answered (correctness does not matter).
+  // The fetched lesson quiz takes priority; the inline step quiz is the
+  // fallback. No quiz on the step -> standard ungated behavior.
+  const fetchedQuestions = quiz?.questions?.length ? quiz.questions : [];
+  const hasFetchedQuiz = fetchedQuestions.length > 0;
+  const allFetchedAnswered =
+    hasFetchedQuiz && fetchedQuestions.every((_, index) => selectedAnswers[index] !== undefined);
+  const hasInlineQuiz = Boolean(activeStep?.quiz);
+  const inlineAnswered = hasInlineQuiz && selectedAnswers[0] !== undefined;
+  const quizGateActive = hasFetchedQuiz || hasInlineQuiz;
+  const allQuizAnswered = hasFetchedQuiz ? allFetchedAnswered : hasInlineQuiz ? inlineAnswered : true;
+  const nextDisabled = completionPending || quizSubmitting || (quizGateActive && !allQuizAnswered);
+  const answeredFetchedCount = hasFetchedQuiz
+    ? fetchedQuestions.filter((_, index) => selectedAnswers[index] !== undefined).length
+    : 0;
+  const quizReviewByIndex = useMemo(() => {
+    const map = new Map();
+    (quizResult?.review || []).forEach((item) => map.set(Number(item.index), item));
+    return map;
+  }, [quizResult]);
 
   // تحويل رابط يوتيوب العادي إلى رابط Embed مدمج للتفرج وسط الموقع
   const getEmbedYouTubeUrl = (url) => {
@@ -111,6 +144,8 @@ export default function Lesson() {
     setMaxUnlockedStep(0);
     setShowQuiz(false);
     setQuizSubmitted(false);
+    setQuizSubmitting(false);
+    setQuizResult(null);
     setQuiz(null);
     setQuizLoadError('');
     setSelectedAnswers({});
@@ -143,11 +178,22 @@ export default function Lesson() {
   useEffect(() => {
     setSelectedAnswers({});
     setQuizSubmitted(false);
+    setQuizSubmitting(false);
+    setQuizResult(null);
+    setShowQuiz(false);
     setQuiz(null);
+    setQuizLoaded(false);
     setNextLessonId('');
     setShowCourseCompletion(false);
     setShowNextLesson(false);
   }, [currentStep]);
+
+  // Bring the in-flow quiz card into view when the student opens it.
+  useEffect(() => {
+    if (showQuiz) {
+      quizCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [showQuiz]);
 
   useEffect(() => {
     if (!activeStep?.id || !getStoredToken()) return undefined;
@@ -171,9 +217,13 @@ export default function Lesson() {
 
   // Fetch quiz for the current lesson
   useEffect(() => {
-    if (!activeStep?.id) return;
+    if (!activeStep?.id) return undefined;
     let cancelled = false;
-    apiRequest(`/quizzes?lesson=${encodeURIComponent(activeStep.id)}`)
+    setQuizLoaded(false);
+    setQuizLoadError('');
+    apiRequest(`/quizzes?lesson=${encodeURIComponent(activeStep.id)}`, {
+      timeoutMs: QUIZ_SUBMIT_TIMEOUT_MS,
+    })
       .then((data) => {
         if (cancelled) return;
         const quizzes = Array.isArray(data?.quizzes) ? data.quizzes : [];
@@ -183,10 +233,16 @@ export default function Lesson() {
       .catch((error) => {
         if (cancelled) return;
         console.error('Failed to load quiz:', error);
-        if (!cancelled) setQuiz(null);
+        if (!cancelled) {
+          setQuiz(null);
+          setQuizLoadError(t('achievement.assessmentLoadError'));
+        }
       })
       .finally(() => {
-        if (!cancelled) setShowQuiz(prev => prev);
+        if (!cancelled) {
+          setQuizLoaded(true);
+          setShowQuiz(prev => prev);
+        }
       });
     return () => {
       cancelled = true;
@@ -194,11 +250,16 @@ export default function Lesson() {
   }, [activeStep?.id, t]);
 
   const handleQuizAnswer = (questionIdx, optIdx, correctIdx) => {
+    if (quizSubmitted) return;
     setSelectedAnswers((prev) => ({
       ...prev,
       [questionIdx]: optIdx
     }));
 
+    // Inline step quizzes know their correct index locally. Fetched lesson
+    // quizzes intentionally hide it until the attempt is submitted, so no
+    // immediate verdict is shown for those.
+    if (!Number.isInteger(correctIdx)) return;
     if (Number(optIdx) === Number(correctIdx)) {
       setToastType('success');
       setToastMsg(isAr ? 'ممتاز! أجبت على السؤال الصحيح 🚀' : 'Great! Correct answer 🚀');
@@ -268,21 +329,26 @@ export default function Lesson() {
     setCurrentStep(nextLessonOrder);
     setMaxUnlockedStep((previous) => Math.max(previous, nextLessonOrder + 1));
     setQuizSubmitted(false);
+    setQuizResult(null);
     setQuiz(null);
     setSelectedAnswers({});
     setNextLessonId('');
+    setShowQuiz(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Handle quiz submission
   const handleQuizSubmit = async () => {
+    if (quizSubmitting) return false;
+
     // Validate all questions answered
     if (!quiz || !quiz.questions || !quiz.questions.length) {
       setToastType('error');
-      setToastMsg(isAr ? 'لا توجد أسئلة في هذا الاختبار.' : 'No questions in this quiz.');
-      return;
+      setToastMsg(t('achievement.quizNoQuestions'));
+      return false;
     }
 
-    const answers = quiz?.questions?.map((_, index) => selectedAnswers[index]);
+    const answers = quiz.questions.map((_, index) => selectedAnswers[index]);
     const validAnswers =
       Array.isArray(answers) &&
       answers.length === quiz.questions.length &&
@@ -296,55 +362,97 @@ export default function Lesson() {
 
     if (!validAnswers) {
       setToastType('error');
-      setToastMsg(isAr ? 'يجب الإجابة على جميع الأسئلة.' : 'Please answer all questions.');
-      return;
+      setToastMsg(t('achievement.quizAnswerAll'));
+      return false;
     }
 
-    setQuizSubmitted(true);
     if (!getStoredToken()) {
-      setQuizSubmitted(false);
       setToastType('error');
       setToastMsg(isAr ? 'يجب تسجيل الدخول أولاً.' : 'Please log in first.');
-      return;
+      return false;
     }
+
+    setQuizSubmitting(true);
 
     try {
       const result = await apiRequest(`/quizzes/${quiz._id}/attempt`, {
         method: 'POST',
         body: { answers },
         auth: true,
+        timeoutMs: QUIZ_SUBMIT_TIMEOUT_MS,
       });
 
-      // Refresh progress
+      const serverScore = result?.score;
+      if (!serverScore || typeof serverScore.correct !== 'number') {
+        throw new Error('Invalid assessment response.');
+      }
+
+      const total = Number.isFinite(serverScore.total) ? serverScore.total : quiz.questions.length;
+      const passingScore = Number.isFinite(serverScore.passingScore)
+        ? serverScore.passingScore
+        : Number.isFinite(quiz.passingScore)
+          ? quiz.passingScore
+          : 70;
+      const review = buildQuizReview(quiz.questions, answers, result?.review);
+      const summary = summarizeQuizReview(review, total, passingScore);
+      const percent = Number.isFinite(serverScore.percent) ? serverScore.percent : summary.percent;
+      const passed = typeof serverScore.passed === 'boolean' ? serverScore.passed : percent >= passingScore;
+
+      setQuizResult({
+        review,
+        score: {
+          correct: serverScore.correct,
+          total,
+          percent,
+          passed,
+          passingScore,
+        },
+      });
+      setQuizSubmitted(true);
+
+      // Persist progress locally too (the attempt is already recorded on the
+      // server) so the dashboard/progress page reflects this quiz at once.
       refreshProgress();
+      saveQuizResult(serverScore.correct, total, {
+        courseKey: quiz.lesson?.course?.slug,
+        lessonId: quiz.lesson?._id,
+        serverRecorded: true,
+      });
 
-      const percent = Math.round((result.score?.correct / (result.score?.total || quiz.questions.length)) * 100);
-      const passingScore = Number.isFinite(quiz.passingScore) ? quiz.passingScore : 70;
-      const passed = percent >= passingScore;
-
-      // Quiz result received from the server.
       emitTifaEvent(passed ? TIFA_EVENTS.QUIZ_PASSED : TIFA_EVENTS.QUIZ_SUBMITTED);
 
-      setToastType(passed ? 'success' : 'info');
+      setToastType(passed ? 'success' : 'error');
       setToastMsg(
         passed
-          ? isAr ? 'مبروك! نجح في الاختبار 🎉' : 'Congratulations! You passed the quiz 🎉'
-          : isAr ? ' Near passing. Keep practicing.' : 'Keep trying!'
+          ? isAr ? 'مبروك! لقد نجحت في الاختبار 🎉' : 'Congratulations! You passed the quiz 🎉'
+          : isAr ? 'لم تجتز الاختبار هذه المرة. راجع الإجابات الصحيحة وحاول مجدداً.' : 'Not passed this time. Review the correct answers and try again.'
       );
 
-      // Navigate to next lesson after a short delay
-      setTimeout(() => {
-        navigateToNextLesson();
-      }, 2000);
-
+      // Recorded on the server. Navigation is the student's explicit
+      // Next Step click (handleNextStep), never an automatic jump.
+      return true;
     } catch (error) {
-      setQuizSubmitted(false);
+      const isNetworkError =
+        error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT' || error.status === 0;
+      let message = t('achievement.assessmentSubmitError');
+      if (isNetworkError) message = t('achievement.assessmentNetworkError');
+      else if (error.code === 'INVALID_ANSWERS') message = t('achievement.quizAnswerAll');
+      else if (error.code === 'QUIZ_NOT_FOUND') message = t('achievement.assessmentNotFound');
+
       setToastType('error');
-      setToastMsg(
-        isAr ? 'حدث خطأ في إرسال الاختبار.' : 'Error submitting the quiz.'
-      );
+      setToastMsg(message);
       console.error('Quiz submission error:', error);
+      return false;
+    } finally {
+      setQuizSubmitting(false);
     }
+  };
+
+  const handleQuizRetry = () => {
+    setSelectedAnswers({});
+    setQuizSubmitted(false);
+    setQuizResult(null);
+    setToastMsg('');
   };
 
   // Course completion handler
@@ -361,6 +469,32 @@ export default function Lesson() {
     markCourseCompleted(courseId);
     setCompleted(true);
     navigate('/dashboard');
+  };
+
+  // Next Step: if the fetched quiz is still unsubmitted, submit it and show
+  // the grading feedback first. The student then uses Next Step again to move
+  // on (correctness never blocks the move to the next lesson).
+  const handleNextStep = async () => {
+    if (hasFetchedQuiz && !quizSubmitted) {
+      await handleQuizSubmit();
+      return;
+    }
+    // A passed assessment verifies this lesson on the server so the next
+    // lesson can start immediately. A failed attempt still lets the student
+    // move on (the requirement above), but cannot verify completion.
+    if (quizSubmitted && quizResult?.score?.passed && activeStep?.id && getStoredToken()) {
+      await completeActiveLesson();
+    }
+    navigateToNextLesson();
+  };
+
+  // Finish (last step): same submit-first guard, then course completion.
+  const handleFinishStep = async () => {
+    if (hasFetchedQuiz && !quizSubmitted) {
+      await handleQuizSubmit();
+      return;
+    }
+    handleCourseCompletion();
   };
 
   return (
@@ -542,7 +676,15 @@ export default function Lesson() {
                       onClick={() => handleQuizAnswer(0, optIdx, activeStep.quiz.correctIndex ?? 0)}
                       disabled={quizSubmitted}
                       aria-pressed={selectedAnswers[0] === optIdx}
-                      className={`w-full text-start px-4 py-3 rounded-xl border text-xs font-bold transition-all disabled:cursor-default ${selectedAnswers[0] !== undefined ? optIdx === (activeStep.quiz.correctIndex ?? 0) ? 'bg-positive-soft text-positive-ink border-primary' : 'bg-negative-soft text-negative-ink border-line-strong' : 'bg-card border-line hover:border-primary'}`}
+                      className={`w-full text-start px-4 py-3 rounded-xl border text-xs font-bold transition-all disabled:cursor-default ${
+                        selectedAnswers[0] === undefined
+                          ? 'bg-card border-line hover:border-primary'
+                          : optIdx === (activeStep.quiz.correctIndex ?? 0)
+                            ? 'bg-positive-soft text-positive-ink border-primary'
+                            : optIdx === selectedAnswers[0]
+                              ? 'bg-negative-soft text-negative-ink border-line-strong'
+                              : 'bg-card border-line opacity-70'
+                      }`}
                     >
                       {opt}
                     </button>
@@ -607,13 +749,14 @@ export default function Lesson() {
           </aside>
         </div>
 
-        {/* قسم quiz العائم - يظهر فوق التذييل */}
-        {showQuiz && quiz && !quizSubmitted && (
-          <div
-            className="fixed bottom-0 left-0 right-0 bg-white dark:bg-surface-900 z-50 max-w-2xl mx-6 md:mx-auto overflow-y-auto shadow-2xl"
-            style={{ top: steps.length > 0 ? 'calc(100% - 300px)' : 'calc(100% - 400px)' }}
+        {/* Lesson quiz — spacious in-flow card (no fixed bottom sheet) */}
+        {showQuiz && (
+          <section
+            ref={quizCardRef}
+            aria-label={isAr ? 'اختبار الدرس' : 'Lesson Quiz'}
+            className="mt-2 scroll-mt-24 rounded-3xl border border-line bg-surface-2/40 p-5 shadow-sm sm:p-7"
           >
-            <div className="p-6 sm:p-8">
+            <div>
               <header className="mb-6 border-b border-line pb-4">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-primary" />
@@ -628,7 +771,11 @@ export default function Lesson() {
 
               {quizLoadError ? (
                 <p className="text-sm text-negative-ink mb-4">{quizLoadError}</p>
-              ) : !quiz || quiz?.questions?.length === 0 ? (
+              ) : !quizLoaded ? (
+                <p className="text-sm text-ink-soft mb-4" role="status">
+                  {isAr ? 'جارٍ تحميل أسئلة الاختبار…' : 'Loading quiz questions…'}
+                </p>
+              ) : !quiz || quiz.questions.length === 0 ? (
                 <p className="text-sm text-ink-soft mb-4">
                   {isAr ? 'لا توجد أسئلة في هذا الاختبار بعد.' : 'No questions in this quiz yet.'}
                 </p>
@@ -639,42 +786,80 @@ export default function Lesson() {
                       {isAr ? 'أسئلة الاختبار' : 'Quiz Questions'}
                     </h3>
                     {quiz.questions.map((question, qIdx) => {
-                      const isRtl = isAr;
                       const questionText = isAr ? (question.question?.ar || question.question?.en || '') : (question.question?.en || question.question?.ar || '');
                       const options = isAr ? (question.options?.ar || question.options?.en || []) : (question.options?.en || question.options?.ar || []);
-                      const correctIdx = question.correctAnswer;
-
-                      const selectedIdx = Object.entries(selectedAnswers).find(
-                        ([key]) => Number(key) === qIdx
-                      );
+                      const reviewItem = quizReviewByIndex.get(qIdx);
+                      const submittedReview = quizSubmitted && quizResult ? reviewItem : null;
+                      const reviewVerdict = submittedReview?.isCorrect;
+                      const correctIdx = submittedReview?.correctAnswer ??
+                        (Number.isInteger(question.correctAnswer) ? question.correctAnswer : undefined);
+                      const selectedIdx =
+                        submittedReview && Number.isInteger(submittedReview.selectedAnswer)
+                          ? submittedReview.selectedAnswer
+                          : selectedAnswers[qIdx];
+                      const isAnswered = selectedIdx !== undefined;
+                      const explanation =
+                        localizeQuizText(submittedReview?.explanation, isAr) ||
+                        localizeQuizText(question.explanation, isAr);
 
                       return (
                         <div
                           key={qIdx}
-                          className="space-y-3 rounded-xl border p-4 bg-surface-2 transition-colors"
+                          className={`space-y-3 rounded-2xl border p-5 transition-colors sm:p-6 ${
+                            reviewVerdict === true
+                              ? 'border-positive-ink/30 bg-positive-soft/20'
+                              : reviewVerdict === false
+                                ? 'border-negative-ink/25 bg-negative-soft/10'
+                                : 'border-line bg-surface'
+                          }`}
                         >
-                          <p className="font-bold text-[12px] uppercase tracking-[0.1em] text-ink-soft mb-2">
-                            {isAr ? 'السؤال' : 'Question'} {qIdx + 1}
-                          </p>
-                          <h4 className="text-[13px] font-medium leading-relaxed text-ink mb-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="font-bold text-[12px] uppercase tracking-[0.1em] text-ink-soft">
+                              {isAr ? 'السؤال' : 'Question'} {qIdx + 1}
+                            </p>
+                            {(reviewVerdict === true || reviewVerdict === false) && (
+                              <span
+                                className={`chip ${
+                                  reviewVerdict
+                                    ? 'bg-positive-soft text-positive-ink'
+                                    : 'bg-negative-soft text-negative-ink'
+                                }`}
+                              >
+                                {reviewVerdict ? (
+                                  <CheckCircle2 className="h-3 w-3" />
+                                ) : (
+                                  <XCircle className="h-3 w-3" />
+                                )}
+                                {reviewVerdict
+                                  ? t('achievement.quizCorrect')
+                                  : t('achievement.quizIncorrect')}
+                              </span>
+                            )}
+                          </div>
+                          <h4 className="text-[15px] font-semibold leading-relaxed text-ink mb-3">
                             {questionText}
                           </h4>
                           <div className="space-y-2">
                             {options.map((option, optIdx) => {
-                              const isCorrect = Number(correctIdx) === optIdx;
-                              const [, isSelected] = selectedIdx || [];
-                              const isAnswered = selectedIdx !== undefined;
+                              const isSelected = Number(selectedIdx) === optIdx;
+                              const isCorrectOption =
+                                correctIdx !== undefined &&
+                                correctIdx !== null &&
+                                Number(correctIdx) === optIdx;
 
                               let style = 'border-line bg-surface-2 text-ink hover:border-primary/40';
-                              if (isAnswered) {
-                                if (isSelected !== undefined && Number(isSelected) === optIdx) {
-                                  style = isCorrect
-                                    ? 'border-positive-ink/40 bg-positive-soft text-positive-ink'
-                                    : 'border-negative-soft text-negative-ink border-line-strong';
-                                } else if (isSelected !== undefined && Number(isSelected) !== optIdx && isCorrect) {
-                                  // showing correct after answering different option
-                                  style = 'border-primary/40 bg-highlight text-ink-soft';
+                              if (submittedReview) {
+                                if (isCorrectOption) {
+                                  style = 'border-positive-ink/40 bg-positive-soft text-positive-ink';
+                                } else if (isSelected && reviewVerdict === false) {
+                                  style = 'border-negative-ink/40 bg-negative-soft text-negative-ink';
+                                } else {
+                                  style = 'border-line bg-surface-2 text-ink-soft';
                                 }
+                              } else if (isAnswered) {
+                                style = isSelected
+                                  ? 'border-primary/50 bg-highlight text-ink'
+                                  : 'border-line bg-surface-2 text-ink-soft';
                               }
 
                               return (
@@ -682,48 +867,152 @@ export default function Lesson() {
                                   key={optIdx}
                                   type="button"
                                   onClick={() => handleQuizAnswer(qIdx, optIdx, correctIdx)}
-                                  disabled={isAnswered}
-                                  aria-pressed={isSelected !== undefined && Number(isSelected) === optIdx}
-                                  className={`flex w-full items-start gap-3 rounded-xl border p-3 text-start text-xs font-bold transition-all disabled:cursor-default ${style}`}>
-                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current/30 text-[9px] font-extrabold">
-                                  {optIdx + 1}
-                                </span>
-                                <span className="flex-1 leading-relaxed">{option}</span>
-                                {isAnswered && isSelected !== undefined && Number(isSelected) === optIdx && isCorrect && (
-                                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                                )}
-                                {isAnswered && isSelected !== undefined && Number(isSelected) !== optIdx && isCorrect && (
-                                  <CheckCircle2 className="absolute -top-0.5 left-1/2 -translate-x-1/2 mt-0.5 h-4 w-4 shrink-0 text-positive-ink" />
-                                )}
-                              </button>
+                                  disabled={isAnswered || quizSubmitted}
+                                  aria-pressed={isSelected}
+                                  className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-start text-sm font-bold transition-all disabled:cursor-default ${style}`}>
+                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current/30 text-[9px] font-extrabold">
+                                    {optIdx + 1}
+                                  </span>
+                                  <span className="flex-1 leading-relaxed">{option}</span>
+                                  {submittedReview && isCorrectOption && (
+                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                                  )}
+                                  {submittedReview && isSelected && !isCorrectOption && reviewVerdict === false && (
+                                    <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                  )}
+                                  {!submittedReview && isSelected && (
+                                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                                  )}
+                                </button>
                               );
                             })}
                           </div>
+                          {submittedReview && explanation && (
+                            <div className="flex items-start gap-2.5 rounded-xl border border-line bg-surface p-4">
+                              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-caution-ink" aria-hidden="true" />
+                              <div>
+                                <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
+                                  {t('achievement.quizExplanation')}
+                                </p>
+                                <p className="mt-1 text-xs leading-relaxed text-ink-soft">{explanation}</p>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
                   </div>
 
-                  {/* عرض النتيجة بعد الإجابة على كل الأسئلة */}
-                  {Object.keys(selectedAnswers).length === quiz.questions.length && !quizSubmitted && (
-                    <div className="mt-6 p-4 rounded-xl border border-line bg-surface-2/50 text-center">
-                      <p className="font-bold text-ink">
-                        {isAr ? 'لقد أجبت على جميع الأسئلة' : 'All questions answered'}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={handleQuizSubmit}
-                        className={`inline-flex items-center justify-center rounded-xl px-5 py-3 text-xs font-bold transition-all ${isAr ? 'text-right' : 'text-left'} bg-primary text-on-primary`}
-                      >
-                        <span>{isAr ? 'تقديم الاختبار' : 'Submit Quiz'}</span>
-                        <Sparkles className="h-3.5 w-3.5 ms-2" />
-                      </button>
+                  {!quizSubmitted && (
+                    <div className="mt-6 rounded-2xl border border-line bg-surface p-5">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="text-xs font-extrabold text-ink">
+                            {allFetchedAnswered
+                              ? t('achievement.quizAllAnswered')
+                              : t('achievement.quizAnswerAll')}
+                          </p>
+                          <p className="mt-1 text-[11px] font-semibold text-ink-soft">
+                            {answeredFetchedCount} / {quiz.questions.length}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleQuizSubmit}
+                          disabled={quizSubmitting || !allFetchedAnswered}
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-bold text-on-primary transition-all disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {quizSubmitting ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-4 w-4" />
+                          )}
+                          <span>
+                            {quizSubmitting
+                              ? t('achievement.quizSubmitting')
+                              : t('achievement.quizSubmit')}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {quizSubmitted && quizResult && (
+                    <div className="mt-6 space-y-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
+                            {t('achievement.quizScoreSummary')}
+                          </p>
+                          <h3
+                            className={`mt-1 font-display text-xl font-semibold ${
+                              quizResult.score.passed ? 'text-positive-ink' : 'text-ink'
+                            }`}
+                          >
+                            {quizResult.score.passed
+                              ? t('achievement.quizPassedTitle')
+                              : t('achievement.quizFailedTitle')}
+                          </h3>
+                          <p className="mt-1 text-sm font-bold text-ink-soft">
+                            {t('achievement.quizScoreLine', {
+                              correct: quizResult.score.correct,
+                              total: quizResult.score.total,
+                            })}
+                          </p>
+                          {!quizResult.score.passed && (
+                            <p className="mt-1 text-xs font-semibold text-ink-soft">
+                              {t('achievement.assessmentPassingScore', {
+                                score: quizResult.score.passingScore,
+                              })}
+                            </p>
+                          )}
+                          <p className="mt-1 text-[11px] text-ink-soft">
+                            {t('achievement.quizSaved')}
+                          </p>
+                        </div>
+                        <div
+                          className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl ${
+                            quizResult.score.passed
+                              ? 'bg-positive-soft text-positive-ink'
+                              : 'bg-highlight text-ink'
+                          }`}
+                        >
+                          <span className="text-xl font-extrabold">{quizResult.score.percent}%</span>
+                        </div>
+                      </div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2">
+                        <div
+                          className={`h-full rounded-full transition-all duration-700 ${
+                            quizResult.score.passed ? 'bg-positive-ink' : 'bg-primary'
+                          }`}
+                          style={{ width: `${quizResult.score.percent}%` }}
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={handleQuizRetry}
+                          className="btn-secondary px-4 text-xs"
+                        >
+                          <RefreshCw className="h-4 w-4" />
+                          {t('achievement.quizRetry')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextStep}
+                          disabled={quizSubmitting}
+                          className="btn-primary px-4 text-xs"
+                        >
+                          <span>{t('lessonPage.nextStep')}</span>
+                          {isAr ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
               )}
             </div>
-          </div>
+          </section>
         )}
 
         {/* حالة الإكمال المؤقت (awaiting verification) */}
@@ -799,16 +1088,12 @@ export default function Lesson() {
           {currentStep < steps.length - 1 ? (
             <button
               type="button"
-              disabled={
-                quizSubmitted ||
-                completionPending ||
-                (currentStep >= maxUnlockedStep && activeStep?.quiz && !quizSubmitted)
-              }
-              onClick={navigateToNextLesson}
-              className={`btn-primary px-5 ${quizSubmitted || completionPending ? 'opacity-50 cursor-not-allowed' : ''}`}
+              disabled={nextDisabled}
+              onClick={handleNextStep}
+              className="btn-primary px-5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span>
-                {quizSubmitted
+                {quizSubmitting || completionPending
                   ? t('achievement.savingProgress')
                   : showNextLesson
                     ? isAr ? 'الدرس التالي' : 'Next Lesson'
@@ -819,13 +1104,13 @@ export default function Lesson() {
           ) : (
             <button
               type="button"
-              onClick={handleCourseCompletion}
-              disabled={completionPending}
-              className={`btn-primary px-5 ${completionPending ? 'cursor-wait opacity-60' : ''}`}
+              onClick={handleFinishStep}
+              disabled={nextDisabled}
+              className={`btn-primary px-5 disabled:opacity-50 disabled:cursor-not-allowed ${completionPending || quizSubmitting ? 'cursor-wait' : ''}`}
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>
-                {completionPending
+                {completionPending || quizSubmitting
                   ? t('achievement.savingProgress')
                   : isAr ? 'إنهاء الدورة' : 'Finish Course'}
               </span>

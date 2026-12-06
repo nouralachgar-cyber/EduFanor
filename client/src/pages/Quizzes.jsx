@@ -11,12 +11,16 @@ import {
   ArrowLeft,
   Sparkles,
   Lightbulb,
+  Loader2,
 } from '../components/icons';
 import { getQuizBest, saveQuizResult } from '../lib/progress';
 import { emitTifaEvent, TIFA_EVENTS } from '../lib/tifaState';
 import { apiRequest } from '../lib/api';
 import { getPracticeQuestions } from '../lib/practiceQuiz';
+import { buildQuizReview, localizeQuizText, summarizeQuizReview } from '../lib/quizFeedback';
 import AchievementCelebration from '../components/achievement/AchievementCelebration';
+
+const QUIZ_SUBMIT_TIMEOUT_MS = 30000;
 
 export default function Quizzes() {
   const { t, i18n } = useTranslation();
@@ -37,6 +41,7 @@ export default function Quizzes() {
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [assessmentPassed, setAssessmentPassed] = useState(null);
+  const [submissionResult, setSubmissionResult] = useState(null);
   const [earnedAchievement, setEarnedAchievement] = useState(null);
   const quizStartedRef = useRef(false);
   const quizQueryKey = `${isAr ? 'ar' : 'en'}:${lessonIdParam}:${quizIdParam}`;
@@ -45,7 +50,7 @@ export default function Quizzes() {
   useEffect(() => {
     let cancelled = false;
     const query = lessonIdParam ? `?lesson=${encodeURIComponent(lessonIdParam)}` : '';
-    apiRequest(`/quizzes${query}`)
+    apiRequest(`/quizzes${query}`, { timeoutMs: QUIZ_SUBMIT_TIMEOUT_MS })
       .then((data) => {
         if (cancelled) return;
         const quizzes = Array.isArray(data?.quizzes) ? data.quizzes : [];
@@ -80,6 +85,7 @@ export default function Quizzes() {
         setScore(0);
         setShowResult(false);
         setAssessmentPassed(null);
+        setSubmissionResult(null);
         setSubmitError('');
         setEarnedAchievement(null);
         quizStartedRef.current = false;
@@ -94,6 +100,7 @@ export default function Quizzes() {
         setScore(0);
         setShowResult(false);
         setAssessmentPassed(null);
+        setSubmissionResult(null);
         setSubmitError('');
         setEarnedAchievement(null);
         quizStartedRef.current = false;
@@ -141,18 +148,15 @@ export default function Quizzes() {
       emitTifaEvent(TIFA_EVENTS.QUIZ_STARTED);
     }
     setSelectedOption(index);
-    if (databaseQuiz) {
-      setAnswers((previous) => {
-        const next = [...previous];
-        next[currentQuestion] = index;
-        return next;
-      });
-    } else if (index === active.correct) {
-      setScore((previous) => previous + 1);
-    }
+    setAnswers((previous) => {
+      const next = [...previous];
+      next[currentQuestion] = index;
+      return next;
+    });
   };
 
   const handleNext = async () => {
+    if (submitting) return;
     if (currentQuestion < questions.length - 1) {
       setCurrentQuestion((previous) => previous + 1);
       setSelectedOption(null);
@@ -160,18 +164,26 @@ export default function Quizzes() {
     }
 
     if (databaseQuiz?.id) {
+      // Every question must have a real answer before the server will grade.
+      const answerPayload = questions.map((_, index) => answers[index]);
+      if (answerPayload.some((answer) => !Number.isInteger(answer))) {
+        setSubmitError(t('achievement.quizAnswerAll'));
+        return;
+      }
       setSubmitting(true);
       setSubmitError('');
       try {
         const result = await apiRequest(`/quizzes/${encodeURIComponent(databaseQuiz.id)}/attempt`, {
           method: 'POST',
-          body: { answers },
+          body: { answers: answerPayload },
           auth: true,
+          timeoutMs: QUIZ_SUBMIT_TIMEOUT_MS,
         });
         const serverScore = result?.score;
         if (!serverScore || typeof serverScore.correct !== 'number') {
           throw new Error('Invalid assessment response.');
         }
+        setSubmissionResult(result);
         setScore(serverScore.correct);
         setAssessmentPassed(Boolean(serverScore.passed));
         // Verified quiz result received from the server.
@@ -194,9 +206,11 @@ export default function Quizzes() {
         }
       } catch (error) {
         setSubmitError(
-          error.code === 'NETWORK_ERROR' || error.status === 0
+          error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT' || error.status === 0
             ? t('achievement.assessmentNetworkError')
-            : t('achievement.assessmentSubmitError')
+            : error.code === 'INVALID_ANSWERS'
+              ? t('achievement.quizAnswerAll')
+              : t('achievement.assessmentSubmitError')
         );
       } finally {
         setSubmitting(false);
@@ -204,15 +218,30 @@ export default function Quizzes() {
       return;
     }
 
-    saveQuizResult(score, questions.length, {
+    const answerPayload = questions.map((_, index) => answers[index]);
+    const practiceReview = buildQuizReview(questions, answerPayload);
+    const practiceSummary = summarizeQuizReview(practiceReview, questions.length, 70);
+    setScore(practiceSummary.correct);
+    setSubmissionResult({
+      score: {
+        correct: practiceSummary.correct,
+        total: practiceSummary.total,
+        percent: practiceSummary.percent,
+        passed: practiceSummary.passed,
+        passingScore: practiceSummary.passingScore,
+      },
+      review: practiceReview,
+    });
+    saveQuizResult(practiceSummary.correct, questions.length, {
       courseKey: databaseQuiz?.courseKey,
       lessonId: databaseQuiz?.lessonId,
     });
     setBest(getQuizBest());
     setShowResult(true);
     // Local practice result received.
-    const localPercent = questions.length ? Math.round((score / questions.length) * 100) : 0;
-    emitTifaEvent(localPercent >= 70 ? TIFA_EVENTS.QUIZ_PASSED : TIFA_EVENTS.QUIZ_SUBMITTED);
+    emitTifaEvent(
+      practiceSummary.passed ? TIFA_EVENTS.QUIZ_PASSED : TIFA_EVENTS.QUIZ_SUBMITTED
+    );
   };
 
   const handleRestart = () => {
@@ -222,12 +251,41 @@ export default function Quizzes() {
     setScore(0);
     setShowResult(false);
     setAssessmentPassed(null);
+    setSubmissionResult(null);
     setSubmitError('');
     setEarnedAchievement(null);
     quizStartedRef.current = false;
   };
 
   const finalPercent = Math.round((score / questions.length) * 100);
+
+  // Per-question feedback for the result screen: the server review is
+  // authoritative, with a local fallback for practice questions.
+  const submissionReview = useMemo(
+    () => (submissionResult ? buildQuizReview(questions, answers, submissionResult.review) : []),
+    [answers, questions, submissionResult]
+  );
+  const submissionSummary = submissionResult
+    ? {
+        correct: Number.isFinite(submissionResult.score?.correct)
+          ? submissionResult.score.correct
+          : submissionReview.filter((item) => item.isCorrect === true).length,
+        total: Number.isFinite(submissionResult.score?.total)
+          ? submissionResult.score.total
+          : questions.length,
+        percent: Number.isFinite(submissionResult.score?.percent)
+          ? submissionResult.score.percent
+          : finalPercent,
+        passed: Boolean(
+          typeof submissionResult.score?.passed === 'boolean'
+            ? submissionResult.score.passed
+            : assessmentPassed
+        ),
+        passingScore: Number.isFinite(submissionResult.score?.passingScore)
+          ? submissionResult.score.passingScore
+          : databaseQuiz?.passingScore || 70,
+      }
+    : null;
 
   return (
     <div className="page-container">
@@ -353,8 +411,9 @@ export default function Quizzes() {
                     disabled={submitting}
                     className="btn-primary px-6 text-xs disabled:cursor-wait disabled:opacity-60"
                   >
+                    {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                     {nextButtonLabel}
-                    {isAr ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
+                    {!submitting && (isAr ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />)}
                   </button>
                 </div>
               </div>
@@ -367,18 +426,27 @@ export default function Quizzes() {
             </div>
             <div>
               <h2 className="font-display text-2xl font-semibold text-ink sm:text-3xl">
-                {isAr ? 'اكتمل الاختبار' : 'Quiz completed'}
+                {submissionSummary?.passed
+                  ? t('achievement.quizPassedTitle')
+                  : t('achievement.quizFailedTitle')}
               </h2>
               <p className="mt-2 text-sm text-ink-soft">
-                {isAr
-                  ? `حصلت على ${score} من أصل ${questions.length} إجابات صحيحة.`
-                  : `You scored ${score} out of ${questions.length}.`}
+                {submissionSummary
+                  ? t('achievement.quizScoreLine', {
+                      correct: submissionSummary.correct,
+                      total: submissionSummary.total,
+                    })
+                  : isAr
+                    ? `حصلت على ${score} من أصل ${questions.length} إجابات صحيحة.`
+                    : `You scored ${score} out of ${questions.length}.`}
               </p>
-              {databaseQuiz && assessmentPassed !== null && (
-                <p className={`mt-2 text-sm font-bold ${assessmentPassed ? 'text-positive-ink' : 'text-negative-ink'}`}>
-                  {assessmentPassed
+              {databaseQuiz && (submissionSummary || assessmentPassed !== null) && (
+                <p className={`mt-2 text-sm font-bold ${(submissionSummary ? submissionSummary.passed : assessmentPassed) ? 'text-positive-ink' : 'text-negative-ink'}`}>
+                  {(submissionSummary ? submissionSummary.passed : assessmentPassed)
                     ? t('achievement.assessmentPassed')
-                    : t('achievement.assessmentPassingScore', { score: databaseQuiz.passingScore })}
+                    : t('achievement.assessmentPassingScore', {
+                        score: submissionSummary?.passingScore ?? databaseQuiz.passingScore,
+                      })}
                 </p>
               )}
             </div>
@@ -386,12 +454,12 @@ export default function Quizzes() {
             <div className="mx-auto flex max-w-sm flex-col gap-3">
               <div className="flex items-center justify-between text-xs font-extrabold text-ink-soft">
                 <span>{isAr ? 'نتيجتك' : 'Your result'}</span>
-                <span className="text-ink-soft">{finalPercent}%</span>
+                <span className="text-ink-soft">{submissionSummary?.percent ?? finalPercent}%</span>
               </div>
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-primary to-caution-soft transition-all duration-700"
-                  style={{ width: `${finalPercent}%` }}
+                  style={{ width: `${submissionSummary?.percent ?? finalPercent}%` }}
                 />
               </div>
               <p className="text-[11px] leading-relaxed text-ink-soft">
@@ -405,10 +473,102 @@ export default function Quizzes() {
               </p>
             </div>
 
+            {submissionReview.length > 0 && (
+              <div className="space-y-3 text-start">
+                <h3 className="text-sm font-extrabold text-ink">
+                  {isAr ? 'مراجعة الإجابات' : 'Answer review'}
+                </h3>
+                {questions.map((question, index) => {
+                  const item = submissionReview[index];
+                  if (!item) return null;
+                  const explanation = localizeQuizText(item.explanation, isAr);
+                  const hasVerdict = item.isCorrect === true || item.isCorrect === false;
+                  return (
+                    <article
+                      key={index}
+                      className={`rounded-2xl border p-4 ${
+                        item.isCorrect
+                          ? 'border-positive-ink/30 bg-positive-soft/30'
+                          : hasVerdict
+                            ? 'border-negative-ink/30 bg-negative-soft/30'
+                            : 'border-line bg-surface-2/40'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="text-xs font-extrabold leading-relaxed text-ink">
+                          {index + 1}. {question.question}
+                        </p>
+                        {hasVerdict && (
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${
+                              item.isCorrect
+                                ? 'bg-positive-ink/10 text-positive-ink'
+                                : 'bg-negative-ink/10 text-negative-ink'
+                            }`}
+                          >
+                            {item.isCorrect ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : (
+                              <XCircle className="h-3 w-3" />
+                            )}
+                            {item.isCorrect
+                              ? t('achievement.quizCorrect')
+                              : t('achievement.quizIncorrect')}
+                          </span>
+                        )}
+                      </div>
+                      <ul className="mt-3 space-y-2">
+                        {question.options.map((option, optionIndex) => {
+                          const isCorrectOption = optionIndex === item.correctAnswer;
+                          const isSelectedOption = optionIndex === item.selectedAnswer;
+                          let style = 'border-line bg-surface-2/60 text-ink-soft';
+                          if (isCorrectOption) {
+                            style = 'border-positive-ink/40 bg-positive-soft text-positive-ink';
+                          } else if (isSelectedOption) {
+                            style = 'border-negative-ink/40 bg-negative-soft text-negative-ink';
+                          }
+                          return (
+                            <li
+                              key={optionIndex}
+                              className={`flex items-start gap-2.5 rounded-xl border p-3 text-xs font-bold ${style}`}
+                            >
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current/30 text-[9px] font-extrabold">
+                                {optionIndex + 1}
+                              </span>
+                              <span className="flex-1 leading-relaxed">{option}</span>
+                              {isCorrectOption && (
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                              )}
+                              {!isCorrectOption && isSelectedOption && (
+                                <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      {explanation && (
+                        <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-line bg-surface p-3">
+                          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-caution-ink" />
+                          <div>
+                            <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
+                              {t('achievement.quizExplanation')}
+                            </p>
+                            <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                              {explanation}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="flex flex-col justify-center gap-3 sm:flex-row">
               <button type="button" onClick={handleRestart} className="btn-primary px-6 text-xs">
                 <RefreshCw className="h-4 w-4" />
-                {isAr ? 'إعادة الاختبار' : 'Retake quiz'}
+                {t('achievement.quizRetry')}
               </button>
               {databaseQuiz && assessmentPassed && databaseQuiz.courseKey && (
                 <Link to={`/lesson?id=${encodeURIComponent(databaseQuiz.courseKey)}`} className="btn-secondary px-6 text-xs">

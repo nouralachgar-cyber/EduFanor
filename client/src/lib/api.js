@@ -128,7 +128,7 @@ export function clearStoredSession() {
 }
 
 export async function apiRequest(path, options = {}) {
-  const { method = 'GET', body, auth = false, signal, headers = {} } = options;
+  const { method = 'GET', body, auth = false, signal, headers = {}, timeoutMs } = options;
   if (!API_BASE) {
     throw new ApiError(
       'The authentication service is not configured.',
@@ -143,43 +143,69 @@ export async function apiRequest(path, options = {}) {
   if (body !== undefined) requestHeaders['Content-Type'] = 'application/json';
   if (auth && token) requestHeaders.Authorization = `Bearer ${token}`;
 
-  let response;
+  // Optional timeout so a stalled server can never leave a UI stuck in a
+  // loading state forever. The abort reason is reported as a TIMEOUT error.
+  let timeoutId = null;
+  let timeoutController = null;
+  if (!signal && Number.isFinite(timeoutMs) && timeoutMs > 0) {
+    timeoutController = new AbortController();
+    timeoutId = setTimeout(() => timeoutController.abort(), timeoutMs);
+  }
+
   try {
-    response = await fetch(`${API_BASE}${path}`, {
-      method,
-      credentials: 'include',
-      headers: requestHeaders,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal,
-    });
-  } catch (error) {
-    if (error.name === 'AbortError') throw error;
-    throw new ApiError('Unable to reach the EduFanor server.', 0, 'NETWORK_ERROR', null);
-  }
-
-  const text = await response.text();
-  let payload = null;
-  if (text) {
+    let response;
     try {
-      payload = JSON.parse(text);
-    } catch {
-      payload = { message: text };
+      response = await fetch(`${API_BASE}${path}`, {
+        method,
+        credentials: 'include',
+        headers: requestHeaders,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: signal || timeoutController?.signal,
+      });
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        if (timeoutController?.signal.aborted) {
+          throw new ApiError('The request timed out.', 0, 'TIMEOUT', null);
+        }
+        throw error;
+      }
+      throw new ApiError('Unable to reach the EduFanor server.', 0, 'NETWORK_ERROR', null);
     }
-  }
 
-  if (!response.ok) {
-    if (response.status === 401 && auth && token) {
-      window.dispatchEvent(new CustomEvent('edu:unauthorized', { detail: { token } }));
+    let text;
+    try {
+      text = await response.text();
+    } catch (error) {
+      if (error.name === 'AbortError' && timeoutController?.signal.aborted) {
+        throw new ApiError('The request timed out.', 0, 'TIMEOUT', null);
+      }
+      throw error;
     }
-    throw new ApiError(
-      payload?.message || `Request failed with status ${response.status}`,
-      response.status,
-      payload?.code,
-      payload
-    );
-  }
+    let payload = null;
+    if (text) {
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        payload = { message: text };
+      }
+    }
 
-  return payload;
+    if (!response.ok) {
+      if (response.status === 401 && auth && token) {
+        window.dispatchEvent(new CustomEvent('edu:unauthorized', { detail: { token } }));
+      }
+      throw new ApiError(
+        payload?.message || `Request failed with status ${response.status}`,
+        response.status,
+        payload?.code,
+        payload
+      );
+    }
+
+    return payload;
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+  }
 }
 
 export { API_BASE };
