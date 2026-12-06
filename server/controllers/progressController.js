@@ -5,7 +5,7 @@ const Course = require('../models/Course');
 const Quiz = require('../models/Quiz');
 const CourseCertificate = require('../models/CourseCertificate');
 const mongoose = require('mongoose');
-const { getLoginDates, recordDailyLogin: recordDailyLoginDay, utcDayKey } = require('../services/dailyLoginService');
+const { getLoginDates, recordDailyLogin: recordDailyLoginDay, studentDayKey } = require('../services/dailyLoginService');
 const { getOrCreateLearningAchievement } = require('../services/learningAchievementService');
 const { issueCourseCertificate, serializeCertificate } = require('../services/courseCertificateService');
 
@@ -259,12 +259,14 @@ const recordEvent = async (req, res) => {
   }
 };
 
-// Records (once per UTC day) that the authenticated student visited today.
-// Idempotent: repeated calls on the same day return the existing record.
+// Records (once per Africa/Casablanca day) that the authenticated
+// student visited today. The student ID always comes from the verified
+// JWT (req.user), never from the request body. Idempotent: repeated
+// calls on the same day return the existing record.
 const recordDailyLogin = async (req, res) => {
   try {
     if (req.user.role !== 'student') {
-      return res.json({ date: utcDayKey(new Date()), recorded: false, loginDates: [] });
+      return res.json({ date: studentDayKey(new Date()), recorded: false, loginDates: [] });
     }
     await getOrCreateProgress(req.user._id);
     const result = await recordDailyLoginDay(ActivityEvent, req.user._id);

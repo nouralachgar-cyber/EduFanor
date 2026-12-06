@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -13,6 +13,7 @@ import {
   Lightbulb,
 } from '../components/icons';
 import { getQuizBest, saveQuizResult } from '../lib/progress';
+import { emitTifaEvent, TIFA_EVENTS } from '../lib/tifaState';
 import { apiRequest } from '../lib/api';
 import { getPracticeQuestions } from '../lib/practiceQuiz';
 import AchievementCelebration from '../components/achievement/AchievementCelebration';
@@ -37,6 +38,7 @@ export default function Quizzes() {
   const [submitting, setSubmitting] = useState(false);
   const [assessmentPassed, setAssessmentPassed] = useState(null);
   const [earnedAchievement, setEarnedAchievement] = useState(null);
+  const quizStartedRef = useRef(false);
   const quizQueryKey = `${isAr ? 'ar' : 'en'}:${lessonIdParam}:${quizIdParam}`;
   const quizLoading = loadedQuizQuery !== quizQueryKey;
 
@@ -80,6 +82,7 @@ export default function Quizzes() {
         setAssessmentPassed(null);
         setSubmitError('');
         setEarnedAchievement(null);
+        quizStartedRef.current = false;
       })
       .catch(() => {
         if (cancelled) return;
@@ -93,6 +96,7 @@ export default function Quizzes() {
         setAssessmentPassed(null);
         setSubmitError('');
         setEarnedAchievement(null);
+        quizStartedRef.current = false;
       })
       .finally(() => {
         if (!cancelled) setLoadedQuizQuery(quizQueryKey);
@@ -132,6 +136,10 @@ export default function Quizzes() {
 
   const handleSelectOption = (index) => {
     if (isAnswered) return;
+    if (!quizStartedRef.current) {
+      quizStartedRef.current = true;
+      emitTifaEvent(TIFA_EVENTS.QUIZ_STARTED);
+    }
     setSelectedOption(index);
     if (databaseQuiz) {
       setAnswers((previous) => {
@@ -166,6 +174,10 @@ export default function Quizzes() {
         }
         setScore(serverScore.correct);
         setAssessmentPassed(Boolean(serverScore.passed));
+        // Verified quiz result received from the server.
+        emitTifaEvent(
+          serverScore.passed ? TIFA_EVENTS.QUIZ_PASSED : TIFA_EVENTS.QUIZ_SUBMITTED
+        );
         saveQuizResult(serverScore.correct, serverScore.total, {
           courseKey: databaseQuiz.courseKey,
           lessonId: databaseQuiz.lessonId,
@@ -174,6 +186,7 @@ export default function Quizzes() {
         setBest(getQuizBest());
         setShowResult(true);
         if (result.achievement?.newlyCreated && result.achievement.record) {
+          emitTifaEvent(TIFA_EVENTS.ACHIEVEMENT_EARNED);
           setEarnedAchievement({
             record: result.achievement.record,
             studentName: result.achievement.studentName,
@@ -197,6 +210,9 @@ export default function Quizzes() {
     });
     setBest(getQuizBest());
     setShowResult(true);
+    // Local practice result received.
+    const localPercent = questions.length ? Math.round((score / questions.length) * 100) : 0;
+    emitTifaEvent(localPercent >= 70 ? TIFA_EVENTS.QUIZ_PASSED : TIFA_EVENTS.QUIZ_SUBMITTED);
   };
 
   const handleRestart = () => {
@@ -208,6 +224,7 @@ export default function Quizzes() {
     setAssessmentPassed(null);
     setSubmitError('');
     setEarnedAchievement(null);
+    quizStartedRef.current = false;
   };
 
   const finalPercent = Math.round((score / questions.length) * 100);

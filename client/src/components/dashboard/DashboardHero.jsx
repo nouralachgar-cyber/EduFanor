@@ -1,61 +1,17 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, PlayCircle, Sparkle, Zap } from '../icons';
+import { ArrowLeft, ArrowRight, BookOpen, PlayCircle, Sparkle, Zap } from '../icons';
 
 /**
- * Dashboard hero — the single progress visualization of the dashboard.
+ * Dashboard hero — editorial welcome block (no card, no gradient panel).
  *
- * Left: greeting, motivational subtitle, the one primary action
- * (continue the next course) and the secondary Emergency Guide action,
- * plus a quiet stat strip (courses completed, best quiz score).
- * Right: the overall-progress ring card. Lesson counts live only
- * beside the ring; the calendar owns the streak — nothing repeats.
+ * One clear hierarchy: eyebrow, personalized greeting, short supporting
+ * sentence, a single primary "Continue learning" action, then one
+ * aligned stats row (lessons, courses, best quiz score — each fact
+ * appears exactly once on the page). Overall progress is a single
+ * compact bar at the inline-end; the streak belongs to Daily Activity.
+ * The Emergency Guide lives in Quick Actions below, not here.
  */
-function HeroRing({ value = 0, children }) {
-  const gradientId = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const size = 136;
-  const stroke = 10;
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const clamped = Math.min(100, Math.max(0, Number(value) || 0));
-  const offset = circumference - (clamped / 100) * circumference;
-
-  return (
-    <div className="dash-hero-ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-        <defs>
-          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#F0D9FF" />
-            <stop offset="55%" stopColor="#BFA2DB" />
-            <stop offset="100%" stopColor="#8B7BB8" />
-          </linearGradient>
-        </defs>
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="rgba(240, 217, 255, 0.18)"
-          strokeWidth={stroke}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke={`url(#${gradientId})`}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          className="transition-[stroke-dashoffset] duration-1000 ease-out"
-        />
-      </svg>
-      <div className="dash-hero-ring-center">{children}</div>
-    </div>
-  );
-}
-
 export default function DashboardHero({
   firstName,
   isAr,
@@ -68,12 +24,16 @@ export default function DashboardHero({
   hasQuizAttempt,
   nextCourse,
   arrowClass,
-  onOpenGuide,
 }) {
   const primaryHref = nextCourse ? `/lesson?id=${encodeURIComponent(nextCourse.id)}` : '/courses';
-  const hasLessons = (totals?.lessons || 0) > 0;
+  const clamped = Math.min(100, Math.max(0, Number(progressPercent) || 0));
 
   const stats = [
+    {
+      label: t('dashboard.heroLessonsDone'),
+      value: `${totals?.done || 0} / ${totals?.lessons || 0}`,
+      icon: BookOpen,
+    },
     {
       label: t('dashboard.heroCoursesDone'),
       value: `${completedCourses} / ${totalCourses}`,
@@ -89,9 +49,22 @@ export default function DashboardHero({
 
   return (
     <section className="dash-hero">
-      <div className="dash-hero-grid" aria-hidden="true" />
+      {/* Ambient decoration balancing the top inline-end corner above
+          the progress widget: soft lavender/plum glows + a faint pulse
+          motif. Purely decorative, behind all content. */}
+      <span className="dash-hero-glow dash-hero-glow--a" aria-hidden="true" />
+      <span className="dash-hero-glow dash-hero-glow--b" aria-hidden="true" />
+      <svg className="dash-hero-pulse" viewBox="0 0 168 46" fill="none" aria-hidden="true" focusable="false">
+        <polyline
+          points="0,23 42,23 50,23 58,9 68,37 76,23 112,23 120,14 128,23 168,23"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
 
-      <div className="dash-hero-inner">
+      <div className="dash-hero-grid">
         <div className="dash-hero-main">
           <span className="dash-eyebrow">
             <span className="dash-eyebrow-dot" aria-hidden="true" />
@@ -106,74 +79,59 @@ export default function DashboardHero({
 
           <div className="dash-hero-actions">
             <Link to={primaryHref} className="dash-cta">
-              <PlayCircle className="h-4 w-4" />
+              <PlayCircle className="h-4 w-4" aria-hidden="true" />
               <span>{t('dashboard.continueBtn')}</span>
               {isAr ? (
-                <ArrowLeft className={`h-4 w-4 ${arrowClass}`} />
+                <ArrowLeft className={`h-4 w-4 ${arrowClass}`} aria-hidden="true" />
               ) : (
-                <ArrowRight className={`h-4 w-4 ${arrowClass}`} />
+                <ArrowRight className={`h-4 w-4 ${arrowClass}`} aria-hidden="true" />
               )}
             </Link>
-            <button type="button" onClick={onOpenGuide} className="dash-cta-ghost">
-              <Zap className="h-4 w-4" />
-              <span>{t('quickGuide.btnText')}</span>
-            </button>
+            {nextCourse?.title && (
+              <span className="dash-hero-next">
+                {isAr ? 'تابع الآن: ' : 'Up next: '}
+                <span>{nextCourse.title}</span>
+              </span>
+            )}
           </div>
-
-          {nextCourse?.title && (
-            <p className="dash-hero-next">
-              {isAr ? 'تابع الآن: ' : 'Up next: '}
-              <span>{nextCourse.title}</span>
-            </p>
-          )}
-
-          <dl className="dash-hero-stats">
-            {stats.map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <div key={stat.label} className="dash-hero-stat">
-                  <dt>
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{stat.label}</span>
-                  </dt>
-                  <dd className="dash-hero-stat-value">
-                    {stat.value}
-                    {stat.sub && <span className="dash-hero-stat-sub">{stat.sub}</span>}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
         </div>
 
-        <div className="dash-hero-card">
-          <p className="dash-hero-card-label">{t('dashboard.heroOverallProgress')}</p>
-          <div className="dash-hero-card-main">
-            <HeroRing value={progressPercent}>
-              <span className="dash-hero-ring-value">{progressPercent}%</span>
-            </HeroRing>
-            <div className="dash-hero-card-side">
-              <p className="dash-hero-card-big">
-                {totals?.done || 0}
-                <span className="dash-hero-card-of"> / {totals?.lessons || 0}</span>
-              </p>
-              <p className="dash-hero-card-note">
-                {hasLessons ? t('dashboard.heroLessonsDone') : t('dashboard.heroNoLessons')}
-              </p>
-              <div
-                className="dash-hero-bar"
-                role="progressbar"
-                aria-label={t('dashboard.heroOverallProgress')}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progressPercent}
-              >
-                <i style={{ width: `${progressPercent}%` }} />
-              </div>
-            </div>
+        <div className="dash-hero-progress">
+          <p className="dash-hero-progress-label">{t('dashboard.heroOverallProgress')}</p>
+          <p className="dash-hero-progress-value">
+            {clamped}
+            <span>%</span>
+          </p>
+          <div
+            className="dash-hero-bar"
+            role="progressbar"
+            aria-label={t('dashboard.heroOverallProgress')}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={clamped}
+          >
+            <i style={{ width: `${clamped}%` }} />
           </div>
         </div>
       </div>
+
+      <dl className="dash-hero-stats">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div key={stat.label} className="dash-hero-stat">
+              <dt>
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{stat.label}</span>
+              </dt>
+              <dd className="dash-hero-stat-value">
+                {stat.value}
+                {stat.sub && <span className="dash-hero-stat-sub">{stat.sub}</span>}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
     </section>
   );
 }

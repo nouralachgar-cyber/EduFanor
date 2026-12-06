@@ -833,17 +833,19 @@ export default function PublicLandingPage() {
         {/* Hero — full-bleed photographic background. */}
         <section
           id="home"
-          className="relative isolate flex min-h-[calc(100vh-5rem)] items-center overflow-hidden bg-[url('/heroa.jpg')] bg-cover bg-center/80 px-6 text-left sm:px-10 lg:px-14"
+          className="relative isolate flex min-h-screen items-center overflow-hidden bg-[#2E1A2E] px-6 py-24 text-left sm:px-10 lg:px-14"
         >
-          {/* Full-bleed photographic plate */}
+          {/* Full-bleed photographic plate covering the entire hero */}
           <div
-            className="absolute inset-0 -z-30 bg-cover bg-[position:75%_40%] bg-no-repeat bg-[url('/heroa.jpg')] sm:bg-[position:62%_40%] lg:bg-[center_40%]"
+            className="absolute inset-0 -z-30 bg-cover bg-center bg-no-repeat bg-[url('/heroa.jpg')]"
             aria-hidden="true"
           />
 
-          {/* Subtle left-side atmospheric gradient behind text area only */}
+          {/* Atmospheric gradient behind the text area (mirrored for RTL) */}
           <div
-            className="absolute inset-0 -z-20 bg-gradient-to-r from-[#2E1A2E]/45 via-[#2E1A2E]/15 to-transparent dark:from-[#2E1A2E]/85 dark:via-[#2E1A2E]/45"
+            className={`absolute inset-0 -z-20 ${
+              isAr ? 'bg-gradient-to-l' : 'bg-gradient-to-r'
+            } from-[#2E1A2E]/55 via-[#2E1A2E]/20 to-transparent dark:from-[#2E1A2E]/85 dark:via-[#2E1A2E]/45`}
             aria-hidden="true"
           />
           <div

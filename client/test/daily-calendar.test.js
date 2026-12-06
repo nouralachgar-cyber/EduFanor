@@ -6,6 +6,7 @@ import {
   latestDayKey,
   shiftMonth,
   streakFromDayKeys,
+  studentDayKey,
   tifaMoodForLastVisit,
   utcDayKey,
 } from '../src/lib/calendar.js';
@@ -41,10 +42,10 @@ test('TIFA mood follows days since the last recorded visit', () => {
   // 2–6 day gaps rest quietly; the gentle crying artwork is reserved for 7+ days.
   assert.equal(tifaMoodForLastVisit(['2026-12-01'], today).mood, 'sleepy');
   assert.equal(tifaMoodForLastVisit(['2026-11-30'], today).mood, 'sleepy');
-  assert.equal(tifaMoodForLastVisit(['2026-11-29'], today).mood, 'sad');
+  assert.equal(tifaMoodForLastVisit(['2026-11-29'], today).mood, 'sleepy'); // long absence: resting, never crying
   // Today already recorded (dashboard records on mount): mood reflects the gap since the previous visit.
   assert.equal(tifaMoodForLastVisit(['2026-12-01', '2026-12-06'], today).mood, 'sleepy');
-  assert.equal(tifaMoodForLastVisit(['2026-11-28', '2026-12-06'], today).mood, 'sad');
+  assert.equal(tifaMoodForLastVisit(['2026-11-28', '2026-12-06'], today).mood, 'sleepy'); // long absence: resting, never crying
   assert.equal(tifaMoodForLastVisit(['2026-12-05', '2026-12-06'], today).mood, 'happy');
   assert.equal(tifaMoodForLastVisit(['2026-12-03', '2026-12-06'], today).mood, 'sleepy');
   assert.equal(tifaMoodForLastVisit([], today).mood, 'sleepy');
@@ -57,4 +58,12 @@ test('streak is computed only from recorded day keys', () => {
   assert.equal(streakFromDayKeys(['2026-12-04', '2026-12-06'], '2026-12-06'), 1);
   assert.equal(streakFromDayKeys([], '2026-12-06'), 0);
   assert.equal(utcDayKey(new Date('2026-12-06T12:00:00.000Z')), '2026-12-06');
+});
+
+test('studentDayKey uses the Africa/Casablanca calendar day', () => {
+  // July 2025: Casablanca is UTC+1 (stable offset, outside Ramadan).
+  assert.equal(studentDayKey(new Date('2025-07-15T22:30:00.000Z')), '2025-07-15'); // 23:30 local
+  assert.equal(studentDayKey(new Date('2025-07-15T23:30:00.000Z')), '2025-07-16'); // 00:30 next day local
+  assert.equal(studentDayKey(new Date('2025-12-31T23:30:00.000Z')), '2026-01-01'); // year boundary
+  assert.equal(studentDayKey('not-a-date'), null);
 });

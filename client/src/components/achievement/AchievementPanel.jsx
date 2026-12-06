@@ -34,7 +34,7 @@ export default function AchievementPanel({
 
   return (
     <>
-      <section className="card space-y-5 p-5 sm:p-6" aria-labelledby="achievement-panel-title">
+      <section className="dash-flat space-y-5" aria-labelledby="achievement-panel-title">
         <header className="flex items-start gap-3">
           <span className="icon-box h-10 w-10 bg-primary/15 text-lavender">
             <Award className="h-5 w-5" />

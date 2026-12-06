@@ -22,8 +22,7 @@
 }
 
 .dash-hero,
-.dash-panel,
-.dash-tool-ai {
+.dash-featured {
   animation: dash-rise 0.55s ease both;
 }
 
@@ -36,12 +35,12 @@
 .dash-home {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.75rem;
 }
 
 @media (min-width: 640px) {
   .dash-home {
-    gap: 1.5rem;
+    gap: 2rem;
   }
 }
 
@@ -59,62 +58,89 @@ html[dir="rtl"] .dash-display {
 
 /* ---------- Hero ---------- */
 
+/* ---------- Hero (editorial, flat — no card, no gradient panel) ---------- */
+
 .dash-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 1.85rem;
-  background:
-    radial-gradient(120% 150% at 100% -10%, rgba(139, 123, 184, 0.55), transparent 55%),
-    radial-gradient(90% 130% at -10% 110%, rgba(99, 89, 133, 0.65), transparent 58%),
-    linear-gradient(135deg, #18122B 0%, #393053 52%, #443C68 100%);
-  box-shadow: 0 34px 80px -44px rgba(24, 18, 43, 0.8);
+  border-bottom: 1px solid var(--palette-line);
+  padding-bottom: 1.4rem;
+}
+
+/* Ambient decoration in the top inline-end corner (above the progress
+   widget): soft lavender/plum radial glows + a faint ECG pulse motif.
+   Decorative only — content paints above via .dash-hero-grid z-index. */
+.dash-hero-glow {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.dash-hero-glow--a {
+  width: 340px;
+  height: 340px;
+  top: -150px;
+  inset-inline-end: -70px;
+  background: radial-gradient(circle, rgba(191, 162, 219, 0.38), transparent 65%);
+}
+
+.dash-hero-glow--b {
+  width: 210px;
+  height: 210px;
+  top: 12%;
+  inset-inline-end: 215px;
+  background: radial-gradient(circle, rgba(99, 89, 133, 0.16), transparent 65%);
+}
+
+html.dark .dash-hero-glow--a {
+  background: radial-gradient(circle, rgba(99, 89, 133, 0.55), transparent 65%);
+}
+
+html.dark .dash-hero-glow--b {
+  background: radial-gradient(circle, rgba(191, 162, 219, 0.18), transparent 65%);
+}
+
+.dash-hero-pulse {
+  position: absolute;
+  top: 0.85rem;
+  inset-inline-end: 1.4rem;
+  width: 168px;
+  height: 46px;
+  color: #635985;
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+html.dark .dash-hero-pulse {
+  color: #BFA2DB;
+  opacity: 0.3;
+}
+
+@media (max-width: 640px) {
+  .dash-hero-pulse {
+    width: 122px;
+    height: 34px;
+    opacity: 0.16;
+  }
+
+  html.dark .dash-hero-pulse {
+    opacity: 0.24;
+  }
 }
 
 .dash-hero-grid {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.55;
-  background-image:
-    linear-gradient(rgba(240, 217, 255, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(240, 217, 255, 0.055) 1px, transparent 1px);
-  background-size: 46px 46px;
-  -webkit-mask-image: radial-gradient(85% 85% at 72% 16%, #000 26%, transparent 82%);
-  mask-image: radial-gradient(85% 85% at 72% 16%, #000 26%, transparent 82%);
-}
-
-.dash-hero::after {
-  content: "";
-  position: absolute;
-  width: 28rem;
-  height: 28rem;
-  top: -10rem;
-  inset-inline-end: -8rem;
-  border-radius: 9999px;
-  pointer-events: none;
-  background: radial-gradient(circle, rgba(191, 162, 219, 0.22), transparent 50%);
-}
-
-.dash-hero-inner {
   position: relative;
-  z-index: 10;
-  display: grid;
-  gap: 1.75rem;
-  padding: 1.5rem;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem 3rem;
 }
 
-@media (min-width: 640px) {
-  .dash-hero-inner {
-    padding: 2rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dash-hero-inner {
-    grid-template-columns: minmax(0, 1fr) 360px;
-    align-items: center;
-    padding: 2.5rem;
-  }
+.dash-hero-main {
+  flex: 1 1 340px;
+  min-width: 0;
 }
 
 .dash-eyebrow {
@@ -123,36 +149,40 @@ html[dir="rtl"] .dash-display {
   gap: 0.5rem;
   font-size: 0.65rem;
   font-weight: 800;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(240, 217, 255, 0.74);
+  color: var(--palette-primary);
+}
+
+html[dir="rtl"] .dash-eyebrow,
+html[dir="rtl"] .dash-hero-progress-label,
+html[dir="rtl"] .dash-hero-stat dt,
+html[dir="rtl"] .dash-section-label {
+  letter-spacing: 0;
 }
 
 .dash-eyebrow-dot {
   height: 0.4rem;
   width: 0.4rem;
   border-radius: 9999px;
-  background: #BFA2DB;
-  box-shadow: 0 0 0 4px rgba(191, 162, 219, 0.18);
-}
-
-/* The hero surface is always the deep plum gradient, in both themes. */
-.dash-hero h1 {
-  color: #F3F1F5;
+  background: var(--palette-primary);
+  box-shadow: 0 0 0 4px var(--palette-highlight);
 }
 
 .dash-hero-title {
-  margin-top: 0.6rem;
-  font-size: clamp(2rem, 4.2vw, 3rem);
+  margin-top: 0.55rem;
+  font-size: clamp(1.9rem, 3.6vw, 2.6rem);
   font-weight: 600;
-  line-height: 1.08;
+  line-height: 1.1;
+  color: var(--palette-ink);
 }
 
 .dash-name {
-  background: linear-gradient(120deg, #F3F1F5 0%, #BFA2DB 55%, #F0D9FF 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #635985;
+}
+
+html.dark .dash-name {
+  color: #BFA2DB;
 }
 
 html[dir="ltr"] .dash-name {
@@ -160,40 +190,89 @@ html[dir="ltr"] .dash-name {
 }
 
 .dash-hero .dash-subtitle {
-  margin-top: 0.7rem;
-  max-width: 34rem;
-  font-size: 0.95rem;
-  line-height: 1.7;
-  color: rgba(240, 217, 255, 0.85);
+  margin-top: 0.6rem;
+  max-width: 32rem;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--palette-ink-soft);
 }
 
 .dash-hero-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  margin-top: 1.4rem;
+  gap: 0.6rem 1.1rem;
+  margin-top: 1.15rem;
 }
 
 .dash-hero-next {
-  margin-top: 0.85rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: rgba(240, 217, 255, 0.72);
+  color: var(--palette-ink-soft);
 }
 
 .dash-hero-next span {
-  color: #F3F1F5;
+  color: var(--palette-ink);
   font-weight: 700;
 }
 
+.dash-hero-progress {
+  flex: 0 1 230px;
+  min-width: 180px;
+  border-inline-start: 1px solid var(--palette-line);
+  padding-inline-start: 1.5rem;
+}
+
+.dash-hero-progress-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--palette-ink-soft);
+}
+
+.dash-hero-progress-value {
+  margin-top: 0.2rem;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--palette-ink);
+}
+
+.dash-hero-progress-value span {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--palette-ink-soft);
+}
+
+.dash-hero-bar {
+  margin-top: 0.55rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background: var(--palette-surface-2);
+  box-shadow: inset 0 0 0 1px var(--palette-line);
+  overflow: hidden;
+}
+
+.dash-hero-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #635985, #8B7BB8);
+  transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.dark .dash-hero-bar i {
+  background: linear-gradient(90deg, #8B7BB8, #F0D9FF);
+}
+
 .dash-hero-stats {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem 2.25rem;
-  margin-top: 1.6rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid rgba(240, 217, 255, 0.14);
+  gap: 1rem 2.75rem;
+  margin-top: 1.35rem;
 }
 
 .dash-hero-stat dt {
@@ -204,13 +283,11 @@ html[dir="ltr"] .dash-name {
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(240, 217, 255, 0.7);
+  color: var(--palette-ink-soft);
 }
 
-html[dir="rtl"] .dash-hero-stat dt,
-html[dir="rtl"] .dash-eyebrow,
-html[dir="rtl"] .dash-hero-card-label {
-  letter-spacing: 0;
+.dash-hero-stat dt svg {
+  color: var(--palette-primary);
 }
 
 .dash-hero-stat-value {
@@ -218,327 +295,209 @@ html[dir="rtl"] .dash-hero-card-label {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-top: 0.3rem;
-  font-size: 1.3rem;
+  margin-top: 0.25rem;
+  font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.2;
-  color: #F3F1F5;
+  color: var(--palette-ink);
 }
 
 .dash-hero-stat-sub {
   font-size: 0.72rem;
   font-weight: 600;
-  color: rgba(240, 217, 255, 0.7);
+  color: var(--palette-ink-soft);
 }
 
-/* CTAs */
+/* Primary actions — solid plum, quiet shadow (no gradient slabs). */
 .dash-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   border-radius: 9999px;
-  padding: 0.8rem 1.4rem;
+  padding: 0.72rem 1.3rem;
   font-size: 0.85rem;
   font-weight: 800;
-  color: #18122B;
-  background: linear-gradient(120deg, #F3F1F5 0%, #BFA2DB 100%);
-  box-shadow: 0 16px 34px -18px rgba(191, 162, 219, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  color: #F3F1F5;
+  background: #443C68;
+  box-shadow: 0 10px 24px -14px rgba(68, 60, 104, 0.75);
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dash-cta:hover {
+  background: #635985;
   transform: translateY(-1px);
-  box-shadow: 0 22px 44px -18px rgba(191, 162, 219, 0.95);
 }
 
 .dash-cta:active {
   transform: scale(0.98);
 }
 
+html.dark .dash-cta {
+  color: #18122B;
+  background: #BFA2DB;
+  box-shadow: 0 10px 24px -14px rgba(191, 162, 219, 0.8);
+}
+
+html.dark .dash-cta:hover {
+  background: #F0D9FF;
+}
+
 .dash-cta-on-light {
   color: #F3F1F5;
-  background: linear-gradient(120deg, #635985 0%, #443C68 100%);
-  box-shadow: 0 16px 34px -18px rgba(68, 60, 104, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background: #443C68;
 }
 
-.dash-cta-on-light:hover {
-  box-shadow: 0 22px 44px -18px rgba(68, 60, 104, 0.9);
+@media (max-width: 640px) {
+  .dash-hero-progress {
+    flex-basis: 100%;
+    border-inline-start: none;
+    border-top: 1px solid var(--palette-line);
+    padding-inline-start: 0;
+    padding-top: 1rem;
+  }
 }
 
-.dash-cta-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 9999px;
-  padding: 0.8rem 1.4rem;
-  font-size: 0.85rem;
+/* ---------- Flat sections (dividers instead of nested cards) ---------- */
+
+.dash-flat {
+  border-top: 1px solid var(--palette-line);
+  padding-top: 1.4rem;
+  min-width: 0;
+}
+
+.dash-section-label {
+  font-size: 0.68rem;
   font-weight: 800;
-  color: #F0D9FF;
-  border: 1px solid rgba(240, 217, 255, 0.24);
-  background: rgba(240, 217, 255, 0.07);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-
-.dash-cta-ghost:hover {
-  background: rgba(240, 217, 255, 0.14);
-  border-color: rgba(240, 217, 255, 0.4);
-}
-
-.dash-cta-ghost:active {
-  transform: scale(0.98);
-}
-
-/* Hero progress card (the dashboard's only progress visualization) */
-.dash-hero-card {
-  width: 100%;
-  border-radius: 1.5rem;
-  border: 1px solid rgba(240, 217, 255, 0.16);
-  background: linear-gradient(160deg, rgba(240, 217, 255, 0.13), rgba(24, 18, 43, 0.35));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  padding: 1.25rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
-.dash-hero-card-label {
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(240, 217, 255, 0.72);
-}
-
-.dash-hero-card-main {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1.1rem;
-  margin-top: 1rem;
-}
-
-.dash-hero-ring {
-  position: relative;
-  flex: 0 0 auto;
-}
-
-.dash-hero-ring-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
-.dash-hero-ring-value {
-  font-size: 1.45rem;
-  font-weight: 800;
-  color: #F3F1F5;
-}
-
-.dash-hero-card-side {
-  flex: 1 1 140px;
-  min-width: 130px;
-}
-
-.dash-hero-card-big {
-  font-size: 1.6rem;
-  font-weight: 800;
-  line-height: 1;
-  color: #F3F1F5;
-}
-
-.dash-hero-card-of {
-  font-size: 1rem;
-  font-weight: 700;
-  color: rgba(240, 217, 255, 0.65);
-}
-
-.dash-hero-card-note {
-  margin-top: 0.3rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: rgba(240, 217, 255, 0.72);
-}
-
-.dash-hero-bar {
-  margin-top: 0.85rem;
-  height: 0.55rem;
-  border-radius: 9999px;
-  background: rgba(240, 217, 255, 0.16);
-  overflow: hidden;
-}
-
-.dash-hero-bar i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #F0D9FF, #BFA2DB 55%, #8B7BB8);
-  transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (max-width: 420px) {
-  .dash-hero-card-main {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .dash-hero-card-side {
-    width: 100%;
-  }
-}
-
-/* ---------- Panels & shared treatments ---------- */
-
-.dash-panel {
-  border-radius: 1.5rem;
-  border: 1px solid var(--palette-line);
-  background: var(--palette-surface);
-  box-shadow: 0 1px 2px rgba(24, 18, 43, 0.04), 0 18px 44px -32px rgba(24, 18, 43, 0.3);
-}
-
-html.dark .dash-panel {
-  background: linear-gradient(155deg, #443C68 0%, #393053 100%);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 22px 50px -34px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(191, 162, 219, 0.1);
-}
-
-.dash-lift {
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
-}
-
-.dash-lift:hover {
-  transform: translateY(-3px);
-  border-color: var(--palette-line-strong);
-  box-shadow: 0 26px 60px -38px rgba(24, 18, 43, 0.5);
+  color: var(--palette-ink-soft);
+  margin-bottom: 0.35rem;
 }
 
 .dash-disclaimer {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  border-radius: 1rem;
-  border: 1px solid var(--palette-line);
-  background: var(--palette-surface-2);
-  padding: 0.8rem 1rem;
+  border-top: 1px solid var(--palette-line);
+  padding-top: 1rem;
   font-size: 0.72rem;
   line-height: 1.65;
   color: var(--palette-ink-soft);
 }
 
-/* ---------- Featured course ---------- */
+/* ---------- Current learning (horizontal featured course) ---------- */
 
 .dash-featured {
+  display: flex;
+  align-items: stretch;
   overflow: hidden;
+  border: 1px solid var(--palette-line);
+  border-radius: 1.25rem;
+  background: var(--palette-surface);
 }
 
-.dash-featured-cover {
+html.dark .dash-featured {
+  background: linear-gradient(155deg, #443C68 0%, #393053 100%);
+}
+
+.dash-featured-thumb {
   position: relative;
-  height: 11rem;
+  flex: 0 0 215px;
+  min-height: 200px;
   overflow: hidden;
   background: var(--palette-surface-2);
 }
 
-.dash-featured-cover img {
+.dash-featured-thumb img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.dash-featured-cover::after {
-  content: "";
+.dash-featured-thumb-fallback {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  align-items: center;
+  justify-content: center;
+  color: var(--palette-primary);
+  background: var(--palette-highlight);
+}
+
+.dash-featured-thumb-badge {
   position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 3.25rem;
-  background: linear-gradient(transparent, var(--palette-surface));
+  top: 0.7rem;
+  inset-inline-end: 0.7rem;
+  display: flex;
+  width: 1.9rem;
+  height: 1.9rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--palette-line);
+  background: var(--palette-surface);
+  color: var(--palette-positive-ink);
+  box-shadow: 0 8px 18px -10px rgba(24, 18, 43, 0.5);
 }
 
 .dash-featured-body {
-  display: grid;
-  gap: 1.5rem;
-  padding: 1.5rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 1.35rem 1.4rem;
+  padding-inline-start: 0.25rem;
 }
 
-@media (min-width: 640px) {
+.dash-featured--empty {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem 1.25rem;
+  padding: 1.4rem;
+  border-style: dashed;
+  background: transparent;
+}
+
+.dash-featured-empty-icon {
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.8rem;
+  background: var(--palette-highlight);
+  color: var(--palette-primary);
+}
+
+@media (max-width: 640px) {
+  .dash-featured {
+    flex-direction: column;
+  }
+
+  .dash-featured-thumb {
+    flex-basis: 150px;
+    min-height: 150px;
+  }
+
+  .dash-featured-thumb-fallback {
+    min-height: 150px;
+  }
+
   .dash-featured-body {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    padding: 2rem;
+    padding: 1.1rem 1.2rem 1.25rem;
   }
 }
 
-.dash-featured-ring {
-  display: flex;
-  justify-content: center;
+/* ---------- Quick actions (AI Tutor / Emergency Guide / Quiz) ---------- */
+
+.dash-tools {
+  min-width: 0;
 }
 
-/* ---------- Learning tools ---------- */
-
-.dash-tool-ai {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  border-radius: 1.5rem;
-  padding: 1.4rem;
-  color: #F3F1F5;
-  background:
-    radial-gradient(130% 160% at 100% -20%, rgba(191, 162, 219, 0.5), transparent 55%),
-    linear-gradient(140deg, #443C68 0%, #393053 60%, #18122B 100%);
-  box-shadow: 0 26px 54px -36px rgba(24, 18, 43, 0.85);
-}
-
-.dash-tool-ai-icon {
-  display: inline-flex;
-  width: 2.9rem;
-  height: 2.9rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.9rem;
-  background: rgba(240, 217, 255, 0.14);
-  border: 1px solid rgba(240, 217, 255, 0.22);
-  color: #F0D9FF;
-}
-
-.dash-tool-ai-title {
-  font-size: 1.02rem;
-  font-weight: 800;
-  line-height: 1.4;
-  color: #F3F1F5;
-}
-
-.dash-tool-ai-desc {
-  font-size: 0.8rem;
-  line-height: 1.65;
-  color: rgba(240, 217, 255, 0.78);
-}
-
-.dash-tool-ai-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  align-self: flex-start;
-  margin-top: 0.55rem;
-  border-radius: 9999px;
-  padding: 0.65rem 1.15rem;
-  font-size: 0.8rem;
-  font-weight: 800;
-  color: #18122B;
-  background: linear-gradient(120deg, #F3F1F5, #BFA2DB);
-  transition: transform 0.2s ease;
-}
-
-.dash-tool-ai-cta:hover {
-  transform: translateY(-1px);
-}
-
-.dash-tool-ai-cta:active {
-  transform: scale(0.98);
+.dash-tools-list {
+  border-top: 1px solid var(--palette-line);
 }
 
 .dash-tool-row {
@@ -546,9 +505,16 @@ html.dark .dash-panel {
   width: 100%;
   align-items: center;
   gap: 0.85rem;
-  padding: 1rem 1.1rem;
+  padding: 0.95rem 0.45rem;
+  border-bottom: 1px solid var(--palette-line);
+  border-radius: 0.6rem;
   text-align: start;
   cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.dash-tool-row:hover {
+  background: var(--palette-surface-2);
 }
 
 a.dash-tool-row {
@@ -565,6 +531,16 @@ a.dash-tool-row {
   border-radius: 0.85rem;
 }
 
+.dash-tool-row-icon--ai {
+  background: rgba(99, 89, 133, 0.16);
+  color: #635985;
+}
+
+html.dark .dash-tool-row-icon--ai {
+  background: rgba(191, 162, 219, 0.2);
+  color: #BFA2DB;
+}
+
 .dash-tool-row-icon--emergency {
   background: var(--palette-negative-soft);
   color: var(--palette-negative-ink);
@@ -575,79 +551,111 @@ a.dash-tool-row {
   color: var(--palette-caution-ink);
 }
 
-/* ---------- Course grid ---------- */
+/* ---------- Learning path (editorial course rows) ---------- */
 
-.dash-course-card {
-  overflow: hidden;
+.dash-course-row {
   display: flex;
-  flex-direction: column;
-  height: 100%;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem 0.25rem;
+  border-bottom: 1px solid var(--palette-line);
 }
 
-.dash-course-cover {
-  position: relative;
-  height: 9rem;
+.dash-course-thumb {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
   overflow: hidden;
+  border-radius: 0.8rem;
+  border: 1px solid var(--palette-line);
   background: var(--palette-surface-2);
 }
 
-.dash-course-cover img {
+.dash-course-thumb img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.dash-course-cover-badge {
-  position: absolute;
-  top: 0.75rem;
-  inset-inline-end: 0.75rem;
+.dash-course-thumb-fallback {
   display: flex;
-  width: 1.9rem;
-  height: 1.9rem;
+  width: 100%;
+  height: 100%;
   align-items: center;
   justify-content: center;
-  border-radius: 9999px;
-  border: 1px solid var(--palette-line);
-  background: var(--palette-surface);
-  color: var(--palette-positive-ink);
-  box-shadow: 0 8px 18px -10px rgba(24, 18, 43, 0.5);
+  background: var(--palette-highlight);
+  color: var(--palette-primary);
 }
 
-/* ---------- Recent activity timeline ---------- */
+.dash-course-title {
+  font-family: "Fraunces", "IBM Plex Sans Arabic", "Tajawal", serif;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--palette-ink);
+  transition: color 0.18s ease;
+}
+
+html[dir="rtl"] .dash-course-title {
+  font-family: "IBM Plex Sans Arabic", "Tajawal", "Noto Naskh Arabic", sans-serif;
+}
+
+.dash-course-title:hover {
+  color: var(--palette-primary);
+}
+
+/* The global .student-progress is width:100%; course rows want a fixed
+   measure so the done/total count stays on the same line. */
+.dash-course-row .student-progress {
+  flex: 0 0 auto;
+  width: 8.5rem;
+}
+
+@media (min-width: 640px) {
+  .dash-course-row .student-progress {
+    width: 10.5rem;
+  }
+}
+
+.dash-cert-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.25rem;
+  border-bottom: 1px solid var(--palette-line);
+  transition: background-color 0.18s ease;
+}
+
+.dash-cert-row:hover {
+  background: var(--palette-surface-2);
+}
+
+/* ---------- Recent activity (flat editorial list) ---------- */
 
 .dash-timeline {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
-.dash-timeline::before {
-  content: "";
-  position: absolute;
-  top: 0.5rem;
-  bottom: 0.5rem;
-  inset-inline-start: calc(1.1rem - 1px);
-  width: 2px;
-  border-radius: 9999px;
-  background: var(--palette-line);
+  margin-top: 0.6rem;
 }
 
 .dash-timeline-item {
-  position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 0.8rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.15rem;
+  border-bottom: 1px solid var(--palette-line);
+}
+
+.dash-timeline-item:last-child {
+  border-bottom: none;
 }
 
 .dash-timeline-dot {
-  position: relative;
-  z-index: 1;
   display: flex;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: 2rem;
+  height: 2rem;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
@@ -676,6 +684,8 @@ a.dash-tool-row {
 
 .daily-cal {
   width: 100%;
+  border-top: 1px solid var(--palette-line);
+  padding-top: 1.4rem;
 }
 
 .daily-cal__head {
@@ -692,14 +702,14 @@ a.dash-tool-row {
 }
 
 .daily-cal__title {
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 800;
   color: var(--palette-ink);
 }
 
 .daily-cal__subtitle {
-  margin-top: 0.15rem;
-  font-size: 0.82rem;
+  margin-top: 0.1rem;
+  font-size: 0.78rem;
   line-height: 1.55;
   color: var(--palette-ink-soft);
 }
@@ -718,25 +728,43 @@ a.dash-tool-row {
   white-space: nowrap;
 }
 
+/* Balanced two-column layout: calendar left (~68%), TIFA right (~32%)
+   on desktop; stacked with TIFA on top in a compact centered area on
+   mobile. Grid areas keep the order regardless of DOM order, and RTL
+   mirrors the columns automatically. */
 .daily-cal__layout {
   display: grid;
-  gap: 1.25rem;
-  margin-top: 1.35rem;
+  gap: 1rem;
+  margin-top: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'tifa'
+    'cal';
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .daily-cal__layout {
-    grid-template-columns: 300px minmax(0, 1fr);
-    align-items: start;
-    gap: 1.75rem;
+    grid-template-columns: minmax(0, 64fr) minmax(0, 36fr);
+    grid-template-areas: 'cal tifa';
+    gap: 1.25rem;
+    align-items: stretch;
+  }
+}
+
+@media (min-width: 1200px) {
+  .daily-cal__layout {
+    grid-template-columns: minmax(0, 68fr) minmax(0, 32fr);
+    gap: 1.5rem;
   }
 }
 
 .daily-cal__companion {
+  grid-area: tifa;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.85rem;
+  justify-content: center;
+  gap: 0.7rem;
   min-width: 0;
 }
 
@@ -748,6 +776,7 @@ a.dash-tool-row {
 }
 
 .daily-cal__cal {
+  grid-area: cal;
   min-width: 0;
 }
 
@@ -759,7 +788,7 @@ a.dash-tool-row {
 }
 
 .daily-cal__month {
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 800;
   color: var(--palette-ink);
   text-align: center;
@@ -769,8 +798,8 @@ a.dash-tool-row {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2rem;
+  height: 2rem;
   flex: 0 0 auto;
   border-radius: 9999px;
   border: 1px solid var(--palette-line);
@@ -796,26 +825,26 @@ a.dash-tool-row {
 .daily-cal__grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 
 .daily-cal__weekdays {
-  margin-top: 0.6rem;
-  font-size: 0.68rem;
+  margin-top: 0.45rem;
+  font-size: 0.65rem;
   font-weight: 800;
   color: var(--palette-ink-soft);
   text-align: center;
 }
 
 .daily-cal__weekdays span {
-  padding-block: 0.3rem;
+  padding-block: 0.2rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .daily-cal__grid {
-  margin-top: 0.25rem;
+  margin-top: 0.15rem;
 }
 
 .daily-cal__cell {
@@ -824,20 +853,28 @@ a.dash-tool-row {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.05rem;
-  aspect-ratio: 1 / 1;
-  min-height: 2.6rem;
-  border-radius: 0.8rem;
+  gap: 0.02rem;
+  height: 2.15rem;
+  border-radius: 0.6rem;
   border: 1px solid transparent;
   background: transparent;
   color: var(--palette-ink-soft);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 700;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
 
 .daily-cal__cell--blank {
   pointer-events: none;
+}
+
+/* Calendar cells/arrows are excluded from the global button rules in
+   styles/buttons.css (their touch-target min-height + inline padding
+   would defeat the compact grid); this keeps padding tight regardless. */
+.daily-cal .daily-cal__cal .daily-cal__grid button.daily-cal__cell,
+.daily-cal .daily-cal__cal .daily-cal__nav button.daily-cal__nav-button {
+  min-height: 0;
+  padding-inline: 0.25rem;
 }
 
 button.daily-cal__cell:hover {
@@ -885,8 +922,8 @@ html.dark .daily-cal__cell[data-selected="true"] {
 }
 
 .daily-cal__flower {
-  width: 0.72rem;
-  height: 0.72rem;
+  width: 0.62rem;
+  height: 0.62rem;
   flex: 0 0 auto;
 }
 
@@ -898,9 +935,9 @@ html.dark .daily-cal__cell[data-selected="true"] {
 .daily-cal__legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem 1rem;
-  margin-top: 0.85rem;
-  font-size: 0.72rem;
+  gap: 0.4rem 0.9rem;
+  margin-top: 0.6rem;
+  font-size: 0.68rem;
   font-weight: 700;
   color: var(--palette-ink-soft);
 }
@@ -943,12 +980,12 @@ html.dark .daily-cal__legend-swatch--selected {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  margin-top: 0.85rem;
-  border-radius: 1rem;
+  margin-top: 0.6rem;
+  border-radius: 0.8rem;
   border: 1px solid var(--palette-line);
   background: var(--palette-surface-2);
-  padding: 0.7rem 0.9rem;
-  font-size: 0.82rem;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.78rem;
   line-height: 1.55;
   color: var(--palette-ink-soft);
 }
@@ -971,17 +1008,17 @@ html.dark .daily-cal__legend-swatch--selected {
 
 @media (max-width: 640px) {
   .daily-cal__nav-button {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 1.9rem;
+    height: 1.9rem;
   }
 
   .daily-cal__month {
-    font-size: 0.88rem;
+    font-size: 0.85rem;
   }
 
   .daily-cal__cell {
-    min-height: 2.35rem;
-    font-size: 0.8rem;
+    height: 2rem;
+    font-size: 0.75rem;
   }
 }
 
@@ -991,7 +1028,7 @@ html.dark .daily-cal__legend-swatch--selected {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.9rem;
+  gap: 0.65rem;
   width: 100%;
   text-align: center;
 }
@@ -1009,8 +1046,9 @@ html.dark .daily-cal__legend-swatch--selected {
   top: -8px;
   left: 50%;
   transform: translateX(-50%);
-  width: 200px;
-  height: 200px;
+  width: min(230px, 80vw);
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 9999px;
   background: radial-gradient(circle, rgba(240, 217, 255, 0.95) 0%, rgba(191, 162, 219, 0.4) 48%, transparent 70%);
   pointer-events: none;
@@ -1041,12 +1079,40 @@ html.dark .tifa-pet__glow {
 }
 
 .tifa-pet__img {
-  width: 184px;
-  height: 164px;
+  /* Mobile-first compact size; grows at the breakpoints below. The
+     natural 800x731 aspect is preserved, object-fit keeps the
+     original artwork undistorted. */
+  width: min(150px, 55vw);
+  height: auto;
+  aspect-ratio: 800 / 731;
   object-fit: contain;
   position: relative;
   z-index: 1;
-  animation: tifa-float 3.4s ease-in-out infinite;
+  animation: tifa-float 3.4s ease-in-out infinite, tifa-in 0.35s ease;
+}
+
+@media (min-width: 768px) {
+  .tifa-pet__img {
+    width: min(190px, 100%);
+  }
+}
+
+@media (min-width: 1200px) {
+  .tifa-pet__img {
+    width: min(220px, 100%);
+  }
+}
+
+/* Gentle fade whenever the state artwork swaps (no flicker: all three
+   images are preloaded by TifaPet). Opacity-only, so it composes with
+   the float transform. */
+@keyframes tifa-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.tifa-pet[data-state="sleeping"] .tifa-pet__img {
+  animation-duration: 6.5s, 0.35s;
 }
 
 .tifa-pet[data-celebrating="true"] .tifa-pet__img {
@@ -1056,8 +1122,9 @@ html.dark .tifa-pet__glow {
 .tifa-pet__badge {
   position: relative;
   z-index: 1;
-  width: 150px;
-  height: 150px;
+  width: min(170px, 60vw);
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 9999px;
   display: flex;
   align-items: center;
@@ -1085,11 +1152,13 @@ html.dark .tifa-pet__glow {
   background: #E56FAE;
 }
 
-.tifa-pet__badge-dot[data-mood="sleepy"] {
+.tifa-pet__badge-dot[data-mood="sleepy"],
+.tifa-pet__badge-dot[data-mood="sleeping"] {
   background: #BFA2DB;
 }
 
-.tifa-pet__badge-dot[data-mood="sad"] {
+.tifa-pet__badge-dot[data-mood="sad"],
+.tifa-pet__badge-dot[data-mood="crying"] {
   background: #8B7BB8;
 }
 
@@ -1107,9 +1176,9 @@ html.dark .tifa-pet__shadow {
 }
 
 .tifa-pet__text {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: 300px;
+  max-width: 280px;
 }
 
 .tifa-pet__heading {
@@ -1145,7 +1214,8 @@ html.dark .tifa-pet__shadow {
   color: var(--palette-positive-ink);
 }
 
-.tifa-pet__status[data-state="sad"] {
+.tifa-pet__status[data-state="sad"],
+.tifa-pet__status[data-state="crying"] {
   background: var(--palette-negative-soft);
   color: var(--palette-negative-ink);
 }
@@ -1160,7 +1230,8 @@ html.dark .tifa-pet__status[data-state="happy"] {
   color: var(--palette-positive-ink);
 }
 
-html.dark .tifa-pet__status[data-state="sad"] {
+html.dark .tifa-pet__status[data-state="sad"],
+html.dark .tifa-pet__status[data-state="crying"] {
   background: var(--palette-negative-soft);
   color: var(--palette-negative-ink);
 }
@@ -1172,8 +1243,16 @@ html.dark .tifa-pet__status[data-state="sad"] {
   color: var(--palette-ink);
 }
 
-.tifa-pet__button {
+.tifa-pet__actions {
   margin-top: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.tifa-pet__button {
+  margin-top: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1198,6 +1277,12 @@ html.dark .tifa-pet__status[data-state="sad"] {
   transform: scale(0.97);
 }
 
+/* Optional comfort interaction ("rest together") — quieter than Say hello. */
+.tifa-pet__button--ghost {
+  border-style: dashed;
+  color: var(--palette-ink-soft, inherit);
+}
+
 html.dark .tifa-pet__button {
   background: #443C68;
   color: #F3F1F5;
@@ -1208,58 +1293,30 @@ html.dark .tifa-pet__button:hover {
   background: #635985;
 }
 
-/* Below desktop the companion becomes a compact horizontal row above
-   the calendar so TIFA stays visible without eating vertical space. */
-@media (max-width: 1023.98px) {
+/* Below tablet width the companion stacks above the calendar in a
+   compact centered column (base .tifa-pet rules already center her);
+   only the artwork and text measure shrink a little more on phones. */
+@media (max-width: 767.98px) {
   .tifa-pet {
-    flex-direction: row;
-    text-align: start;
-  }
-
-  .tifa-pet__heading {
-    justify-content: flex-start;
+    gap: 0.45rem;
   }
 
   .tifa-pet__text {
-    max-width: none;
-  }
-
-  .tifa-pet__img,
-  .tifa-pet__badge {
-    width: 100px;
-    height: 92px;
-  }
-
-  .tifa-pet__glow {
-    width: 130px;
-    height: 130px;
-  }
-
-  .tifa-pet__shadow {
-    width: 76px;
+    max-width: 320px;
   }
 }
 
-/* Very narrow phones: stack the companion so the message keeps a
-   readable measure instead of squeezing beside the artwork. */
 @media (max-width: 480px) {
-  .tifa-pet {
-    flex-direction: column;
-    text-align: center;
+  .tifa-pet__img {
+    width: min(132px, 52vw);
   }
 
-  .tifa-pet__heading {
-    justify-content: center;
-  }
-
-  .tifa-pet__text {
-    max-width: 280px;
-  }
-
-  .tifa-pet__img,
   .tifa-pet__badge {
-    width: 96px;
-    height: 88px;
+    width: min(132px, 52vw);
+  }
+
+  .tifa-pet__glow {
+    width: min(170px, 72vw);
   }
 }
 
@@ -1267,15 +1324,11 @@ html.dark .tifa-pet__button:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .dash-hero,
-  .dash-panel,
-  .dash-tool-ai {
+  .dash-featured {
     animation: none;
   }
 
-  .dash-lift:hover,
-  .dash-cta:hover,
-  .dash-cta-ghost:hover,
-  .dash-tool-ai-cta:hover {
+  .dash-cta:hover {
     transform: none;
   }
 

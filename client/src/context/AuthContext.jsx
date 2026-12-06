@@ -7,6 +7,7 @@ import {
   setStoredToken,
   setStoredUser,
 } from '../lib/api';
+import { emitTifaEvent, TIFA_EVENTS } from '../lib/tifaState';
 
 export const AuthContext = createContext();
 
@@ -40,6 +41,11 @@ export const AuthProvider = ({ children }) => {
       setStoredUser(nextUser, remember);
     } catch {
       /* Storage can be unavailable. */
+    }
+    // A student session was just established (login, OTP verification,
+    // password-reset auto-login): TIFA greets the student happily.
+    if (nextUser?.role === 'student') {
+      emitTifaEvent(TIFA_EVENTS.AUTH_SUCCESS);
     }
   }, []);
 
@@ -80,6 +86,10 @@ export const AuthProvider = ({ children }) => {
             setStoredUser(data.user);
           } catch {
             /* Storage can be unavailable. */
+          }
+          // Validated restored (e.g. Remember-Me) student session.
+          if (data.user.role === 'student') {
+            emitTifaEvent(TIFA_EVENTS.SESSION_RESTORED);
           }
         }
       })

@@ -30,6 +30,7 @@ import NotFound from './pages/NotFound';
 
 import ProtectedRoute from './components/ProtectedRoute';
 import StudentLayout from './components/StudentLayout';
+import { TifaProvider } from './context/TifaContext.jsx';
 
 import AdminLayout from './components/admin/AdminLayout';
 import AdminOverview from './pages/admin/AdminOverview';
@@ -81,7 +82,7 @@ export default function App() {
     <Router>
       {!introDone && <Preloader onDone={() => setIntroDone(true)} />}
       <ScrollToTop />
-
+      <TifaProvider>
       <Routes>
         {/* Public Pages */}
         <Route path="/" element={<PublicLandingPage />} />
@@ -150,6 +151,7 @@ export default function App() {
         {/* 404 Page */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </TifaProvider>
     </Router>
   );
 }

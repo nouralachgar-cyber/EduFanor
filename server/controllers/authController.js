@@ -87,6 +87,21 @@ const publicUser = (user) => ({
   lastLoginAt: user.lastLoginAt,
 });
 
+// Records today's Africa/Casablanca login day for a student whose
+// authenticated session was just established (fresh login, OTP-verified
+// signup, password-reset auto-login, or a restored Remember-Me session
+// via GET /auth/me). Idempotent per day at the database level and never
+// allowed to fail the authentication response. Only called after
+// credentials/session are verified, so failed attempts are not recorded.
+const recordLoginDayQuietly = async (user) => {
+  if (!user || user.role !== 'student') return;
+  try {
+    await recordDailyLogin(ActivityEvent, user._id);
+  } catch (loginActivityError) {
+    console.error('Unable to record daily login:', loginActivityError.message);
+  }
+};
+
 const isRateLimited = (key) => {
   const now = Date.now();
   const record = adminAttempts.get(key);
@@ -272,15 +287,8 @@ const loginUser = async (req, res) => {
       user.lastLoginAt = new Date();
       await user.save();
 
-      // Record today's student visit for the activity calendar. This is
-      // idempotent per UTC day and must never block or fail the login.
-      if (user.role === 'student') {
-        try {
-          await recordDailyLogin(ActivityEvent, user._id);
-        } catch (loginActivityError) {
-          console.error('Unable to record daily login:', loginActivityError.message);
-        }
-      }
+      // Record today's student visit for the activity calendar.
+      await recordLoginDayQuietly(user);
 
       res.json({
         ...publicUser(user),
@@ -351,6 +359,11 @@ const adminLogin = async (req, res) => {
 };
 
 const getMe = async (req, res) => {
+  // A valid JWT presented here means an authenticated session was
+  // established/restored (e.g. Remember-Me on a new visit, on any page —
+  // not only the dashboard). Record today's login day for students;
+  // idempotent per day, so app-load /auth/me calls never duplicate it.
+  await recordLoginDayQuietly(req.user);
   return res.json({ user: publicUser(req.user) });
 };
 
@@ -670,6 +683,9 @@ const newPassword = async (req, res) => {
     user.verificationAttempts = 3;
     await user.save();
 
+    // A session is established for the student below: record today's visit.
+    await recordLoginDayQuietly(user);
+
     const newToken = generateToken(user._id);
 
     res.status(200).json({
@@ -823,6 +839,9 @@ const verifyOtpAndCreateAccount = async (req, res) => {
     user.verificationCodeExpires = undefined;
     user.verificationAttempts = 3; // Mark as completed
     await user.save();
+
+    // A session is established for the new student below: record today's visit.
+    await recordLoginDayQuietly(user);
 
     // Generate auth token
     const newToken = generateToken(user._id);

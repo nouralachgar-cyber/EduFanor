@@ -21,6 +21,7 @@ import useStudentProgress from '../hooks/useStudentProgress';
 import { getStoredToken } from '../lib/api';
 import { completeVerifiedLesson, isCourseCompleted, markCourseCompleted, recordActivity, recordCourseStart, startVerifiedLesson } from '../lib/progress';
 import { apiRequest } from '../lib/api';
+import { emitTifaEvent, TIFA_EVENTS } from '../lib/tifaState';
 
 export default function Lesson() {
   const { t, i18n } = useTranslation();
@@ -151,7 +152,10 @@ export default function Lesson() {
   useEffect(() => {
     if (!activeStep?.id || !getStoredToken()) return undefined;
     let cancelled = false;
-    startVerifiedLesson(activeStep.id).catch((error) => {
+    startVerifiedLesson(activeStep.id).then(() => {
+      // The lesson genuinely opened on the server.
+      emitTifaEvent(TIFA_EVENTS.LESSON_OPENED);
+    }).catch((error) => {
       if (cancelled) return;
       setToastType('error');
       setToastMsg(
@@ -212,7 +216,10 @@ export default function Lesson() {
     setAssessmentRequired('');
     try {
       await startVerifiedLesson(activeStep.id);
-      return await completeVerifiedLesson(activeStep.id);
+      const result = await completeVerifiedLesson(activeStep.id);
+      // Only celebrate after the server confirmed the completion.
+      emitTifaEvent(TIFA_EVENTS.LESSON_COMPLETED);
+      return result;
     } catch (error) {
       setToastType('error');
       if (error.code === 'ASSESSMENT_REQUIRED') {
@@ -315,6 +322,9 @@ export default function Lesson() {
       const passingScore = Number.isFinite(quiz.passingScore) ? quiz.passingScore : 70;
       const passed = percent >= passingScore;
 
+      // Quiz result received from the server.
+      emitTifaEvent(passed ? TIFA_EVENTS.QUIZ_PASSED : TIFA_EVENTS.QUIZ_SUBMITTED);
+
       setToastType(passed ? 'success' : 'info');
       setToastMsg(
         passed
@@ -344,6 +354,7 @@ export default function Lesson() {
     if (!result) return;
     refreshProgress();
     if (result.achievementCreated) {
+      emitTifaEvent(TIFA_EVENTS.ACHIEVEMENT_EARNED);
       navigate('/dashboard', { state: { celebrateAchievement: true } });
       return;
     }
@@ -499,7 +510,10 @@ export default function Lesson() {
               <div className="mt-6 rounded-2xl border border-line bg-surface-2/60 p-5 text-right space-y-3">
                 <button
                   type="button"
-                  onClick={() => setShowQuiz(true)}
+                  onClick={() => {
+                    setShowQuiz(true);
+                    emitTifaEvent(TIFA_EVENTS.QUIZ_STARTED);
+                  }}
                   className={`inline-flex items-center justify-center rounded-xl px-5 py-3 text-xs font-bold transition-all ${
                     isAr ? 'text-right' : 'text-left'
                   } bg-primary text-on-primary`}

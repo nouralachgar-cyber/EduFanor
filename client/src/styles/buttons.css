@@ -47,7 +47,7 @@ html:not(.dark) :where(.app-shell, .admin-shell)
     a[class~="bg-surface-2"][class*="rounded"],
     a[class~="bg-card"][class*="rounded"],
     label[class*="cursor-pointer"]:not([class~="relative"])
-  ):not([role="switch"]):not([class~="h-1.5"]):not([class~="h-6"][class~="w-6"]):not([class~="h-6"][class~="w-11"]):not([class~="h-7"][class~="w-12"]):not([class*="flex-col"]):not([class*="p-6"]):not([class*="py-6"]) {
+  ):not([role="switch"]):not([class~="h-1.5"]):not([class~="h-6"][class~="w-6"]):not([class~="h-6"][class~="w-11"]):not([class~="h-7"][class~="w-12"]):not([class*="flex-col"]):not([class*="p-6"]):not([class*="py-6"]):not([class~="daily-cal__cell"]):not([class~="daily-cal__nav-button"]) {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -101,7 +101,7 @@ html:not(.dark) :where(.app-shell, .admin-shell)
 }
 
 :where(.app-shell, .admin-shell)
-  :is(button, a, label):where([class]):not([class*="flex-col"]):not([class*="p-6"]):not([class*="py-6"]) {
+  :is(button, a, label):where([class]):not([class*="flex-col"]):not([class*="p-6"]):not([class*="py-6"]):not([class~="daily-cal__cell"]):not([class~="daily-cal__nav-button"]) {
   direction: inherit;
   background-clip: padding-box;
 }
@@ -404,7 +404,7 @@ html.dark .admin-nav-link-active > span.flex-1 {
       a[class~="bg-surface-2"][class*="rounded"],
       a[class~="bg-card"][class*="rounded"],
       label[class*="cursor-pointer"]:not([class~="relative"])
-    ):not([role="switch"]):not([class~="h-1.5"]):not([class~="h-6"][class~="w-6"]):not([class~="h-6"][class~="w-11"]):not([class~="h-7"][class~="w-12"]):not([class*="flex-col"]):not([class*="p-6"]):not([class*="py-6"]) {
+    ):not([role="switch"]):not([class~="h-1.5"]):not([class~="h-6"][class~="w-6"]):not([class~="h-6"][class~="w-11"]):not([class~="h-7"][class~="w-12"]):not([class*="flex-col"]):not([class*="p-6"]):not([class*="py-6"]):not([class~="daily-cal__cell"]):not([class~="daily-cal__nav-button"]) {
     min-height: 2.75rem;
     padding-inline: 1rem;
     white-space: normal;
@@ -428,7 +428,7 @@ html.dark .admin-nav-link-active > span.flex-1 {
       a[class~="bg-surface-2"][class*="rounded"],
       a[class~="bg-card"][class*="rounded"],
       label[class*="cursor-pointer"]:not([class~="relative"])
-    ):not([role="switch"]):not([class~="h-1.5"]):not([class~="h-6"][class~="w-6"]):not([class~="h-6"][class~="w-11"]):not([class~="h-7"][class~="w-12"]):not([class*="flex-col"]):not([class*="p-6"]):not([class*="py-6"]) {
+    ):not([role="switch"]):not([class~="h-1.5"]):not([class~="h-6"][class~="w-6"]):not([class~="h-6"][class~="w-11"]):not([class~="h-7"][class~="w-12"]):not([class*="flex-col"]):not([class*="p-6"]):not([class*="py-6"]):not([class~="daily-cal__cell"]):not([class~="daily-cal__nav-button"]) {
     min-height: var(--ui-btn-height-compact);
     padding-inline: 0.875rem;
   }

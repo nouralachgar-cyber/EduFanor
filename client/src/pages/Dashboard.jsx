@@ -19,6 +19,7 @@ import {
 } from '../components/dashboard/DashboardPanels';
 import DailyActivityCalendar from '../components/dashboard/DailyActivityCalendar';
 import { recordDailyLogin } from '../lib/dailyLogin';
+import { emitTifaEvent, TIFA_EVENTS } from '../lib/tifaState';
 import '../styles/dashboard.css';
 
 /**
@@ -86,13 +87,14 @@ export default function Dashboard() {
   useEffect(() => {
     if (location.state?.celebrateAchievement) {
       // Let TIFA (inside Daily Activity) celebrate the milestone with the student.
-      window.dispatchEvent(new CustomEvent('edu:tifa-celebrate'));
+      emitTifaEvent(TIFA_EVENTS.ACHIEVEMENT_EARNED);
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.pathname, location.state, navigate]);
 
-  // Record today's visit once (the server dedupes per UTC day), then reload
-  // progress so the calendar includes today. Refreshing never duplicates.
+  // Record today's visit once (the server dedupes per Africa/Casablanca
+  // day at the database level), then reload progress so the calendar
+  // includes today. Refreshing never duplicates.
   useEffect(() => {
     if (user?.role !== 'student' || !getStoredToken()) return undefined;
     let cancelled = false;
@@ -139,10 +141,9 @@ export default function Dashboard() {
           hasQuizAttempt={hasQuizAttempt}
           nextCourse={nextCourse}
           arrowClass={arrowClass}
-          onOpenGuide={openGuide}
         />
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-start gap-x-8 gap-y-6 lg:grid-cols-12">
           <FeaturedCourse course={nextCourse} isAr={isAr} t={t} arrowClass={arrowClass} />
           <LearningToolsPanel
             isAr={isAr}
@@ -163,9 +164,9 @@ export default function Dashboard() {
           loading={progressLoading}
         />
 
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-start gap-x-8 gap-y-6 lg:grid-cols-12">
           <DailyChallenge isAr={isAr} t={t} courses={courseList} />
-          <div className="flex flex-col gap-5 lg:col-span-5">
+          <div className="flex flex-col gap-8 lg:col-span-5">
             <RecentActivity events={events} courses={courseList} isAr={isAr} t={t} />
             <CertificatesPanel
               certificates={certificates}

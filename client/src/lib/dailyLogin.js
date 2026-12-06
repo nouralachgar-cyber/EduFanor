@@ -4,7 +4,8 @@ let pendingPromise = null;
 let pendingFor = null;
 
 /**
- * Records today's student visit on the server (idempotent per UTC day).
+ * Records today's student visit on the server (one record per
+ * Africa/Casablanca day, guaranteed by a database unique index).
  * Concurrent calls for the same student share one in-flight request, so
  * React StrictMode double-effects and dashboard remounts cannot create
  * duplicate requests; the server additionally dedupes by day.

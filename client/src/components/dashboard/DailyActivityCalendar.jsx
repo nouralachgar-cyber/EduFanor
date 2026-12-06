@@ -3,13 +3,14 @@ import { ChevronLeft, ChevronRight, Flame } from '../icons';
 import TifaPet from '../tifa/TifaPet';
 import {
   buildMonthGrid,
-  eventsByUtcDay,
+  eventsByStudentDay,
   isValidDayKey,
   shiftMonth,
   streakFromDayKeys,
+  studentDayKey,
   tifaMoodForLastVisit,
-  utcDayKey,
 } from '../../lib/calendar';
+import { emitTifaEvent, TIFA_EVENTS } from '../../lib/tifaState';
 
 /** Tiny TIFA-inspired blossom used as the visited-day marker. */
 function FlowerMarker() {
@@ -29,7 +30,6 @@ function FlowerMarker() {
 
 const WEEKDAY_BASE = Date.UTC(2024, 0, 7); // a Sunday
 const DAY_MS = 24 * 60 * 60 * 1000;
-const TODAY_KEY = utcDayKey(new Date());
 
 /**
  * Daily Activity — the signature calendar section of the student
@@ -40,7 +40,18 @@ const TODAY_KEY = utcDayKey(new Date());
  * inactive days are never decorated as completed.
  */
 export default function DailyActivityCalendar({ isAr, t, loginDates = [], events = [], loading = false }) {
-  const todayKey = TODAY_KEY;
+  // "Today" in Africa/Casablanca. Kept in state and refreshed so a tab
+  // left open across midnight rolls over to the new student day.
+  const [todayKey, setTodayKey] = useState(() => studentDayKey(new Date()));
+  useEffect(() => {
+    const tick = () => {
+      const next = studentDayKey(new Date());
+      setTodayKey((current) => (current === next ? current : next));
+    };
+    tick();
+    const id = window.setInterval(tick, 30000);
+    return () => window.clearInterval(id);
+  }, []);
   const [view, setView] = useState(() => {
     const [year, month] = todayKey.split('-').map(Number);
     return { year, monthIndex: month - 1 };
@@ -65,27 +76,28 @@ export default function DailyActivityCalendar({ isAr, t, loginDates = [], events
     () => new Set((loginDates || []).filter(isValidDayKey)),
     [loginDates]
   );
-  const eventsByDay = useMemo(() => eventsByUtcDay(events), [events]);
+  const eventsByDay = useMemo(() => eventsByStudentDay(events), [events]);
   const grid = useMemo(() => buildMonthGrid(view.year, view.monthIndex), [view]);
   const streak = useMemo(() => streakFromDayKeys(activeKeys, todayKey), [activeKeys, todayKey]);
-  const { mood, daysInactive } = useMemo(
+  const { daysInactive } = useMemo(
     () => tifaMoodForLastVisit(activeKeys, todayKey),
     [activeKeys, todayKey]
   );
+
+  // A real dashboard visit with verified login history: TIFA (via the
+  // central controller) greets the student happily. The controller
+  // dedupes repeated emits on the same Casablanca day.
+  useEffect(() => {
+    if (loading) return;
+    emitTifaEvent(TIFA_EVENTS.DASHBOARD_VISIT, {
+      daysInactive: daysInactive ?? undefined,
+    });
+  }, [daysInactive, loading, todayKey]);
 
   const visitsThisMonth = useMemo(() => {
     const prefix = `${view.year}-${String(view.monthIndex + 1).padStart(2, '0')}-`;
     return Array.from(activeKeys).filter((key) => key.startsWith(prefix)).length;
   }, [activeKeys, view]);
-
-  const moodMessage =
-    mood === 'sad'
-      ? t('tifa.messages.sad')
-      : mood === 'sleepy'
-        ? t('tifa.messages.sleepy')
-        : daysInactive === 0
-          ? t('tifa.messages.presentToday')
-          : t('tifa.messages.welcomeBack');
 
   const locale = isAr ? 'ar-EG-u-nu-latn' : 'en-US';
   const monthTitle = useMemo(
@@ -122,8 +134,8 @@ export default function DailyActivityCalendar({ isAr, t, loginDates = [], events
       }).format(selectedDate)
     : '';
 
-  const selectedIsActive = activeKeys.has(selectedKey);
   const selectedIsFuture = selectedKey > todayKey;
+  const selectedIsActive = !selectedIsFuture && activeKeys.has(selectedKey);
   const selectedEventCount = eventsByDay.get(selectedKey)?.length || 0;
 
   let detailMessage;
@@ -136,7 +148,7 @@ export default function DailyActivityCalendar({ isAr, t, loginDates = [], events
   const goToMonth = (delta) => setView((current) => shiftMonth(current.year, current.monthIndex, delta));
 
   return (
-    <section className="dash-panel daily-cal p-5 sm:p-7" aria-label={t('dailyActivity.title')}>
+    <section className="daily-cal" aria-label={t('dailyActivity.title')}>
       <div className="daily-cal__head">
         <div className="daily-cal__summary">
           <h2 className="daily-cal__title">{t('dailyActivity.title')}</h2>
@@ -149,13 +161,6 @@ export default function DailyActivityCalendar({ isAr, t, loginDates = [], events
       </div>
 
       <div className="daily-cal__layout">
-        <div className="daily-cal__companion">
-          <TifaPet mood={mood} message={moodMessage} />
-          <p className="daily-cal__visits" role="status">
-            {t('dailyActivity.visitsThisMonth', { count: visitsThisMonth })}
-          </p>
-        </div>
-
         <div className="daily-cal__cal">
           <div className="daily-cal__nav">
             <button
@@ -191,10 +196,12 @@ export default function DailyActivityCalendar({ isAr, t, loginDates = [], events
               <div className="daily-cal__grid" role="group" aria-label={monthTitle}>
                 {grid.cells.map((cell, index) => {
                   if (!cell) return <span key={`blank-${index}`} className="daily-cal__cell daily-cal__cell--blank" aria-hidden="true" />;
-                  const isActive = activeKeys.has(cell.dayKey);
+                  const isFuture = cell.dayKey > todayKey;
+                  // Future dates are never shown as active, even if a
+                  // stray future key ever reached the client.
+                  const isActive = !isFuture && activeKeys.has(cell.dayKey);
                   const isToday = cell.dayKey === todayKey;
                   const isSelected = cell.dayKey === selectedKey;
-                  const isFuture = cell.dayKey > todayKey;
                   const dayLabel = new Intl.DateTimeFormat(locale, {
                     weekday: 'long',
                     day: 'numeric',
@@ -248,6 +255,13 @@ export default function DailyActivityCalendar({ isAr, t, loginDates = [], events
               </p>
             </>
           )}
+        </div>
+
+        <div className="daily-cal__companion">
+          <TifaPet />
+          <p className="daily-cal__visits" role="status">
+            {t('dailyActivity.visitsThisMonth', { count: visitsThisMonth })}
+          </p>
         </div>
       </div>
     </section>

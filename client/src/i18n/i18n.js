@@ -413,12 +413,15 @@ auth: {
         name: "تيفا",
         companion: "رفيقتك في التعلّم",
         sayHello: "قل مرحباً",
+        restTogether: "استرح معي",
         status: {
           happy: "سعيدة برؤيتك",
           celebrating: "تحتفل معك",
           excited: "متحمّسة للتعلّم",
           sleepy: "نعسانة بهدوء",
-          sad: "يفتقدك بهدوء"
+          sleeping: "نعسانة بهدوء",
+          sad: "تستريح معك بهدوء",
+          crying: "تستريح معك بهدوء"
         },
         messages: {
           welcomeBack: "أهلاً بعودتك! لنُكمل رحلة التعلّم معاً.",
@@ -426,8 +429,16 @@ auth: {
           hello: "مرحباً! سعيدة بوجودك هنا — هل نبدأ درساً قصيراً؟",
           keepGoing: "جهد رائع! خطوة صغيرة اليوم تصنع فرقاً كبيراً.",
           celebrate: "رائع! أُكمل هذا الإنجاز بنجاح.",
+          studying: "أنت تدرس الآن — أنا هنا بجانبك.",
+          lessonCompleted: "أكملت الدرس! عمل رائع.",
+          quizStarted: "أنت قادر على ذلك — خذ وقتك.",
+          quizPassed: "نجحت في الاختبار! فخورة بك كثيراً.",
+          quizTryAgain: "محاولة جيدة! كل محاولة تعلّمنا شيئاً جديداً.",
+          achievement: "كسبنا هذا الإنجاز معاً!",
+          restMode: "تيفا تستريح الآن… وقت هادئ للراحة وإعادة الشحن.",
+          comfort: "تيفا تستريح معك بهدوء… لا استعجال أبداً.",
           sleepy: "كنتُ أستريح أثناء غيابك… عودة هادئة بدون أي ضغط.",
-          sad: "افتقدتُ التعلّم معك… متى ما عدت، سنُكمل معاً بهدوء ودون أي استعجال."
+          sad: "تيفا تستريح معك بهدوء… متى ما كنت مستعداً، نُكمل معاً دون أي استعجال."
         }
       },
       dailyActivity: {
@@ -997,12 +1008,15 @@ auth: {
         name: "TIFA",
         companion: "Your learning companion",
         sayHello: "Say hello",
+        restTogether: "Rest together",
         status: {
           happy: "Happy to see you",
           celebrating: "Celebrating with you",
           excited: "Excited to learn",
           sleepy: "Resting quietly",
-          sad: "Misses you, gently"
+          sleeping: "Resting quietly",
+          sad: "Resting with you",
+          crying: "Resting with you"
         },
         messages: {
           welcomeBack: "Welcome back! Let's pick up where you left off.",
@@ -1010,8 +1024,16 @@ auth: {
           hello: "Hi there! Glad you're here — shall we start a short lesson?",
           keepGoing: "You're doing great — one small step today makes a difference.",
           celebrate: "Amazing! Well done completing that milestone.",
+          studying: "You're studying — I'm right here with you.",
+          lessonCompleted: "Lesson complete! Wonderful work.",
+          quizStarted: "You've got this — take your time.",
+          quizPassed: "Quiz passed! I'm so proud of you.",
+          quizTryAgain: "Good effort! Every try teaches us something new.",
+          achievement: "We earned this together!",
+          restMode: "TIFA is resting now… a quiet moment to recharge.",
+          comfort: "TIFA is resting quietly with you… no rush at all.",
           sleepy: "I was resting while you were away… no pressure, just a calm return.",
-          sad: "I missed learning with you… whenever you're ready, we'll continue together, gently."
+          sad: "TIFA is resting quietly with you… whenever you're ready, we'll continue together, gently."
         }
       },
       dailyActivity: {

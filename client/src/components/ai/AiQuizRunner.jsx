@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, RefreshCw, CheckCircle2, XCircle, ArrowLeft, ArrowRight, Award } from '../icons';
 import { aiApi, localizeAiError } from '../../lib/ai';
 import { saveQuizResult } from '../../lib/progress';
+import { emitTifaEvent, TIFA_EVENTS } from '../../lib/tifaState';
 import { toWesternDigits } from '../../lib/format';
 import AiMarkdown from './AiMarkdown';
 
@@ -16,6 +17,7 @@ export default function AiQuizRunner({ quiz, onDone }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
+  const quizStartedRef = useRef(false);
 
   const questions = quiz.questions || [];
   const answeredCount = answers.filter((value) => value !== null).length;
@@ -29,6 +31,8 @@ export default function AiQuizRunner({ quiz, onDone }) {
       setResult(data);
       if (data?.score) {
         saveQuizResult(data.score.correct, data.score.total, {});
+        // AI quiz result received.
+        emitTifaEvent(data.score.passed ? TIFA_EVENTS.QUIZ_PASSED : TIFA_EVENTS.QUIZ_SUBMITTED);
       }
     } catch (requestError) {
       setError(localizeAiError(requestError, isAr));
@@ -38,6 +42,10 @@ export default function AiQuizRunner({ quiz, onDone }) {
   };
 
   const choose = (optionIndex) => {
+    if (!quizStartedRef.current) {
+      quizStartedRef.current = true;
+      emitTifaEvent(TIFA_EVENTS.QUIZ_STARTED);
+    }
     setAnswers((previous) => {
       const next = [...previous];
       next[step] = optionIndex;
