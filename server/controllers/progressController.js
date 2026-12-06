@@ -5,6 +5,7 @@ const Course = require('../models/Course');
 const Quiz = require('../models/Quiz');
 const CourseCertificate = require('../models/CourseCertificate');
 const mongoose = require('mongoose');
+const { getLoginDates, recordDailyLogin: recordDailyLoginDay, utcDayKey } = require('../services/dailyLoginService');
 const { getOrCreateLearningAchievement } = require('../services/learningAchievementService');
 const { issueCourseCertificate, serializeCertificate } = require('../services/courseCertificateService');
 
@@ -24,9 +25,11 @@ const getMyProgress = async (req, res) => {
     const certificates = await CourseCertificate.find({ user: req.user._id })
       .sort({ issuedAt: -1 })
       .lean();
+    const loginDates = await getLoginDates(ActivityEvent, req.user._id);
     return res.json({
       progress: progress || null,
       events,
+      loginDates,
       certificates: certificates.map(serializeCertificate)
     });
   } catch (error) {
@@ -256,4 +259,19 @@ const recordEvent = async (req, res) => {
   }
 };
 
-module.exports = { getMyProgress, startLesson, completeLesson, recordEvent };
+// Records (once per UTC day) that the authenticated student visited today.
+// Idempotent: repeated calls on the same day return the existing record.
+const recordDailyLogin = async (req, res) => {
+  try {
+    if (req.user.role !== 'student') {
+      return res.json({ date: utcDayKey(new Date()), recorded: false, loginDates: [] });
+    }
+    await getOrCreateProgress(req.user._id);
+    const result = await recordDailyLoginDay(ActivityEvent, req.user._id);
+    return res.json(result);
+  } catch (error) {
+    return res.status(500).json({ message: 'Unable to record daily login: ' + error.message });
+  }
+};
+
+module.exports = { getMyProgress, recordDailyLogin, startLesson, completeLesson, recordEvent };

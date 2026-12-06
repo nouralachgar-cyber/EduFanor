@@ -9,7 +9,7 @@ const activityEventSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['course_start', 'course_complete', 'quiz_attempt', 'lesson_complete'],
+    enum: ['course_start', 'course_complete', 'quiz_attempt', 'lesson_complete', 'daily_login'],
     required: true,
     index: true
   },

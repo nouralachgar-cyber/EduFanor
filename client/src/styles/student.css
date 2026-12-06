@@ -5,10 +5,10 @@
 .app-shell {
   --student-radius: 1.25rem;
   --student-radius-lg: 1.75rem;
-  --student-shadow-soft: 0 1px 2px rgba(46, 26, 46, 0.04),
-    0 18px 44px -30px rgba(46, 26, 46, 0.32);
-  --student-shadow-lift: 0 24px 60px -34px rgba(46, 26, 46, 0.42);
-  --student-gradient: linear-gradient(135deg, #a56b9f 0%, #7d4a78 56%, #563054 100%);
+  --student-shadow-soft: 0 1px 2px rgba(24, 18, 43, 0.04),
+    0 18px 44px -30px rgba(24, 18, 43, 0.32);
+  --student-shadow-lift: 0 24px 60px -34px rgba(24, 18, 43, 0.42);
+  --student-gradient: linear-gradient(135deg, #8B7BB8 0%, #635985 56%, #443C68 100%);
   position: relative;
   isolation: isolate;
 }
@@ -21,15 +21,15 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(42rem 42rem at 88% -8%, rgba(234, 213, 233, 0.55), transparent 60%),
-    radial-gradient(38rem 38rem at -6% 62%, rgba(242, 228, 243, 0.6), transparent 62%);
+    radial-gradient(42rem 42rem at 88% -8%, rgba(227, 217, 245, 0.55), transparent 60%),
+    radial-gradient(38rem 38rem at -6% 62%, rgba(240, 217, 255, 0.6), transparent 62%);
   opacity: 0.9;
 }
 
 html.dark .app-shell::before {
   background:
-    radial-gradient(44rem 44rem at 90% -10%, rgba(125, 74, 120, 0.32), transparent 60%),
-    radial-gradient(40rem 40rem at -8% 66%, rgba(86, 48, 84, 0.34), transparent 62%);
+    radial-gradient(44rem 44rem at 90% -10%, rgba(99, 89, 133, 0.32), transparent 60%),
+    radial-gradient(40rem 40rem at -8% 66%, rgba(68, 60, 104, 0.34), transparent 62%);
   opacity: 1;
 }
 
@@ -48,20 +48,20 @@ html.dark .app-shell::before {
   border-radius: var(--student-radius-lg);
   border: 1px solid var(--palette-line);
   background:
-    radial-gradient(120% 120% at 0% 0%, rgba(242, 228, 243, 0.9), transparent 46%),
-    radial-gradient(120% 120% at 100% 0%, rgba(210, 167, 200, 0.55), transparent 50%),
-    linear-gradient(135deg, #ffffff 0%, #fdf8fd 58%, #f2e4f3 100%);
+    radial-gradient(120% 120% at 0% 0%, rgba(240, 217, 255, 0.9), transparent 46%),
+    radial-gradient(120% 120% at 100% 0%, rgba(191, 162, 219, 0.55), transparent 50%),
+    linear-gradient(135deg, #ffffff 0%, #F3F1F5 58%, #F0D9FF 100%);
   box-shadow: var(--student-shadow-soft);
 }
 
 html.dark .student-hero {
   border-color: var(--palette-line);
   background:
-    radial-gradient(120% 120% at 0% 0%, rgba(125, 74, 120, 0.32), transparent 48%),
-    radial-gradient(120% 120% at 100% 0%, rgba(165, 107, 159, 0.22), transparent 52%),
-    linear-gradient(135deg, rgba(86, 48, 84, 0.92) 0%, rgba(46, 26, 46, 0.94) 100%);
+    radial-gradient(120% 120% at 0% 0%, rgba(99, 89, 133, 0.32), transparent 48%),
+    radial-gradient(120% 120% at 100% 0%, rgba(139, 123, 184, 0.22), transparent 52%),
+    linear-gradient(135deg, rgba(68, 60, 104, 0.92) 0%, rgba(24, 18, 43, 0.94) 100%);
   box-shadow: 0 30px 70px -44px rgba(0, 0, 0, 0.9),
-    inset 0 1px 0 rgba(210, 167, 200, 0.12);
+    inset 0 1px 0 rgba(191, 162, 219, 0.12);
 }
 
 .student-hero::after {
@@ -74,7 +74,7 @@ html.dark .student-hero {
 }
 
 html.dark .student-hero::after {
-  background: linear-gradient(115deg, transparent 42%, rgba(210, 167, 200, 0.12) 50%, transparent 58%);
+  background: linear-gradient(115deg, transparent 42%, rgba(191, 162, 219, 0.12) 50%, transparent 58%);
 }
 
 .student-eyebrow {
@@ -96,7 +96,7 @@ html.dark .student-hero::after {
 }
 
 html.dark .student-glass {
-  background: rgba(46, 26, 46, 0.5);
+  background: rgba(24, 18, 43, 0.5);
 }
 
 .student-lift {
@@ -120,7 +120,7 @@ html.dark .student-glass {
 }
 
 html.dark .student-gradient-text {
-  background: linear-gradient(120deg, #f2e4f3 0%, #d2a7c8 60%, #a56b9f 100%);
+  background: linear-gradient(120deg, #F0D9FF 0%, #BFA2DB 60%, #8B7BB8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -144,7 +144,7 @@ html.dark .student-gradient-text {
 }
 
 html.dark .student-progress > i {
-  background: linear-gradient(120deg, #7d4a78 0%, #d2a7c8 100%);
+  background: linear-gradient(120deg, #635985 0%, #BFA2DB 100%);
 }
 
 /* ---------- Navbar ---------- */
@@ -152,16 +152,13 @@ html.dark .student-progress > i {
 .student-navbar {
   border-bottom: 1px solid var(--palette-line);
   background:
-    linear-gradient(180deg, rgba(253, 248, 253, 0.92), rgba(253, 248, 253, 0.86));
+    linear-gradient(180deg, rgba(243, 241, 245, 0.97), rgba(243, 241, 245, 0.94));
   backdrop-filter: saturate(140%) blur(18px);
   -webkit-backdrop-filter: saturate(140%) blur(18px);
-  isolation: isolate;
-  z-index: 10;
-  position: relative;
 }
 
 html.dark .student-navbar {
-  background: linear-gradient(180deg, rgba(46, 26, 46, 0.92), rgba(46, 26, 46, 0.86));
+  background: linear-gradient(180deg, rgba(24, 18, 43, 0.96), rgba(24, 18, 43, 0.93));
 }
 
 .student-navbar::after {
@@ -170,7 +167,7 @@ html.dark .student-navbar {
   inset-inline: 0;
   bottom: -1px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(165, 107, 159, 0.45), transparent);
+  background: linear-gradient(90deg, transparent, rgba(139, 123, 184, 0.45), transparent);
   opacity: 0.7;
 }
 
@@ -192,44 +189,27 @@ html.dark .student-navbar {
 .student-sidebar-panel {
   border-radius: var(--student-radius-lg);
   border: 1px solid var(--palette-line);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(242, 228, 243, 0.7));
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(240, 217, 255, 0.7));
   box-shadow: var(--student-shadow-soft);
 }
 
 html.dark .student-sidebar-panel {
-  background: linear-gradient(160deg, rgba(86, 48, 84, 0.9), rgba(46, 26, 46, 0.92));
+  background: linear-gradient(160deg, rgba(68, 60, 104, 0.9), rgba(24, 18, 43, 0.92));
   box-shadow: 0 24px 60px -40px rgba(0, 0, 0, 0.9);
-}
-
-.student-sidebar-banner {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--student-radius);
-  background: var(--student-gradient);
-  color: #fdf8fd;
-  box-shadow: 0 18px 40px -24px rgba(86, 48, 84, 0.7);
-}
-
-.student-sidebar-banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(80% 120% at 100% 0%, rgba(242, 228, 243, 0.28), transparent 60%);
-  pointer-events: none;
 }
 
 /* ---------- Bottom mobile nav ---------- */
 
 .student-bottomnav {
   border-top: 1px solid var(--palette-line);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(253, 248, 253, 0.96));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(243, 241, 245, 0.96));
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 -10px 30px -18px rgba(46, 26, 46, 0.4);
+  box-shadow: 0 -10px 30px -18px rgba(24, 18, 43, 0.4);
 }
 
 html.dark .student-bottomnav {
-  background: linear-gradient(180deg, rgba(46, 26, 46, 0.92), rgba(46, 26, 46, 0.96));
+  background: linear-gradient(180deg, rgba(24, 18, 43, 0.92), rgba(24, 18, 43, 0.96));
   box-shadow: 0 -10px 30px -18px rgba(0, 0, 0, 0.7);
 }
 
@@ -240,12 +220,12 @@ html.dark .student-bottomnav {
   overflow: hidden;
   border-radius: var(--student-radius);
   border: 1px solid var(--palette-line);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(242, 228, 243, 0.55));
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(240, 217, 255, 0.55));
   box-shadow: var(--student-shadow-soft);
 }
 
 html.dark .student-stat {
-  background: linear-gradient(160deg, rgba(86, 48, 84, 0.7), rgba(46, 26, 46, 0.82));
+  background: linear-gradient(160deg, rgba(68, 60, 104, 0.7), rgba(24, 18, 43, 0.82));
 }
 
 .student-stat::before {
@@ -270,7 +250,7 @@ html.dark .student-stat {
 }
 
 html.dark .student-filterbar {
-  background: rgba(46, 26, 46, 0.55);
+  background: rgba(24, 18, 43, 0.55);
 }
 
 .student-segment {
@@ -299,9 +279,11 @@ html.dark .student-filterbar {
 .student-segment.is-active {
   border-color: transparent;
   background: var(--student-gradient);
-  color: #fdf8fd;
-  box-shadow: 0 10px 24px -16px rgba(86, 48, 84, 0.8);
+  color: #F3F1F5;
+  box-shadow: 0 10px 24px -16px rgba(68, 60, 104, 0.8);
 }
+
+/* ---------- TIFA companion styles live in styles/dashboard.css (.tifa-pet) ---------- */
 
 /* ---------- Loading skeletons ---------- */
 
@@ -372,5 +354,28 @@ html.dark .student-filterbar {
   .app-shell *::before,
   .app-shell *::after {
     scroll-behavior: auto !important;
+  }
+}
+
+/* Master redesign: quieter shell depth */
+.student-navbar {
+  box-shadow: 0 10px 28px -24px rgba(24, 18, 43, 0.45);
+}
+
+.student-sidebar-panel {
+  box-shadow: 0 1px 2px rgba(24, 18, 43, 0.05), 0 16px 40px -30px rgba(24, 18, 43, 0.3);
+}
+
+html.dark .student-sidebar-panel {
+  box-shadow: 0 18px 40px -28px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(191, 162, 219, 0.08);
+}
+
+.student-sidebar-panel nav a {
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-sidebar-panel nav a {
+    transition: none;
   }
 }

@@ -55,18 +55,26 @@ export const AuthProvider = ({ children }) => {
     const storedUser = readStoredUser();
     const storedToken = getStoredToken();
 
-    if (storedUser) setUser(storedUser);
+    // A user object without a token is not an authenticated session. This also
+    // cleans up pending-registration data written by older app versions.
     if (!storedToken) {
+      clearStoredSession();
       setLoading(false);
       return undefined;
     }
+
+    if (storedUser) setUser(storedUser);
 
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 8000);
 
     apiRequest('/auth/me', { auth: true, signal: controller.signal })
       .then((data) => {
-        if (!cancelled && data?.user) {
+        // Ignore a late response if the user logged out or switched sessions
+        // while this request was in flight. Otherwise it could restore a
+        // signed-out user from stale state.
+        const currentToken = getStoredToken() || tokenRef.current;
+        if (!cancelled && data?.user && currentToken === storedToken) {
           setUser(data.user);
           try {
             setStoredUser(data.user);
@@ -157,39 +165,19 @@ export const AuthProvider = ({ children }) => {
         body: { name, email: cleanEmail, password },
       });
 
-      // Handle pending registration response (OTP verification needed)
+      // Registration always requires OTP verification. Do not persist the
+      // pending user as an authenticated session before verification.
       if (data.code === 'PENDING_REGISTRATION') {
-        // Store pending registration info and navigate to verification page
-        const pendingUser = {
-          name: name || 'New student',
-          email: cleanEmail,
-          pending: true,
-          pendingUserId: data.pendingUserId,
-        };
-        setStoredUser(pendingUser, true);
         return { success: true, pending: true, data: data };
       }
 
-      // Handle service unavailable
-      if (data.code === 'SERVICE_UNAVAILABLE') {
-        return { success: false, message: data.message };
-      }
-
-      // Original successful registration response
-      persistSession(data, data.token, true);
-      return { success: true, user: data };
+      return {
+        success: false,
+        message: data.message || 'Unexpected registration response',
+        code: 'INVALID_AUTH_RESPONSE',
+      };
     } catch (error) {
-      if (error.status === 0) {
-        const localUser = {
-          name: name || 'New student',
-          email: cleanEmail || 'student@edufanor.com',
-          role: 'student',
-          legacy: true,
-        };
-        persistSession(localUser, '', true);
-        return { success: true, user: localUser };
-      }
-      return { success: false, message: error.message };
+      return { success: false, message: error.message, code: error.code, status: error.status };
     }
   };
 
@@ -228,7 +216,17 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, login, register, logout, updateUser, refreshUser, loading }}
+      value={{
+        user,
+        token,
+        login,
+        register,
+        logout,
+        updateUser,
+        refreshUser,
+        completeSession: persistSession,
+        loading,
+      }}
     >
       {children}
     </AuthContext.Provider>

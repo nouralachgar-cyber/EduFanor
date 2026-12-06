@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import AuthLayout from '../components/AuthLayout';
 import { API_BASE } from '../lib/api';
-import styles from './NewPassword.module.css';
 
 export default function NewPassword() {
   const { t, i18n } = useTranslation();
   const isAr = i18n.language === 'ar';
+  const location = useLocation();
+  const resetToken = location.state?.resetToken || '';
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -15,6 +17,10 @@ export default function NewPassword() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!resetToken) {
+      setError(t('auth.resetFailed'));
+      return;
+    }
     if (password !== confirmPassword) {
       setError(t('auth.passwordsDoNotMatch'));
       return;
@@ -32,7 +38,7 @@ export default function NewPassword() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ password, confirmPassword }),
+        body: JSON.stringify({ password, confirmPassword, resetToken }),
       });
       const data = await result.json();
       setLoading(false);
@@ -45,7 +51,7 @@ export default function NewPassword() {
       } else {
         setError(data.message || t('auth.setPasswordFailed'));
       }
-    } catch (err) {
+    } catch {
       setLoading(false);
       setError(t('auth.networkError'));
     }

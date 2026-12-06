@@ -58,9 +58,9 @@ export default function StudentLayout() {
                 <NavLink
                   to={link.path}
                   className={({ isActive }) =>
-                    `relative flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-[10px] font-bold transition-all duration-200 active:scale-[0.98] ${
+                    `flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-2 text-[11px] font-bold transition-all duration-200 active:scale-[0.98] ${
                       isActive
-                        ? 'bg-primary text-on-primary after:absolute after:bottom-0 after:start-1/2 after:h-0.5 after:w-6 after:-translate-x-1/2 after:rounded-full after:bg-on-primary dark:bg-accent dark:text-on-primary dark:after:bg-on-primary'
+                        ? 'bg-primary text-on-primary shadow-sm'
                         : 'text-ink hover:bg-highlight hover:text-ink dark:text-muted dark:hover:bg-surface-2 dark:hover:text-lavender'
                     }`
                   }

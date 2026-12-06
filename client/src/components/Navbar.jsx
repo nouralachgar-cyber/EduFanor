@@ -122,7 +122,7 @@ export default function Navbar() {
       }`}
     >
       <div
-        className={`mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 transition-all duration-300 sm:px-6 lg:px-8 ${
+        className={`mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-3 transition-all duration-300 sm:gap-3 sm:px-6 lg:px-8 ${
           scrolled ? 'h-14' : 'h-[4.5rem]'
         }`}
       >
@@ -133,7 +133,7 @@ export default function Navbar() {
           style={{ unicodeBidi: 'isolate' }}
         >
           <EduFanorWordmark
-            className={`w-[clamp(9.5rem,48vw,11.75rem)] text-ink transition-all duration-300 group-hover:scale-[1.015] group-hover:text-lavender dark:text-on-dark sm:w-[12rem] xl:w-[12.5rem]`}
+            className={`w-[clamp(6rem,26vw,11.5rem)] text-ink transition-transform duration-300 group-hover:scale-[1.015] group-hover:text-lavender dark:text-on-dark`}
           />
         </Link>
 
@@ -145,9 +145,9 @@ export default function Navbar() {
               <Link
                 key={link.path}
                 to={link.path}
-                className={`relative flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold transition-all duration-200 active:scale-[0.98] ${
+                className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold transition-all duration-200 active:scale-[0.98] ${
                   active
-                    ? 'bg-primary text-on-primary shadow-sm after:absolute after:bottom-1 after:start-1/2 after:h-0.5 after:w-4 after:-translate-x-1/2 after:rounded-full after:bg-on-primary dark:bg-accent dark:text-on-primary dark:after:bg-on-primary'
+                    ? 'bg-primary text-on-primary shadow-sm'
                     : 'text-ink hover:bg-highlight hover:text-ink dark:text-lavender dark:hover:bg-surface-2 dark:hover:text-lavender'
                 }`}
               >
@@ -281,9 +281,9 @@ export default function Navbar() {
                   to={link.path}
                   onClick={() => setMobileMenuOpen(false)}
                   aria-current={active ? 'true' : undefined}
-                  className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-bold transition-colors ${
+                  className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold transition-colors ${
                     active
-                      ? 'bg-primary text-on-primary shadow-sm after:absolute after:bottom-0 after:start-1/2 after:h-0.5 after:w-6 after:-translate-x-1/2 after:rounded-full after:bg-on-primary dark:bg-accent dark:text-on-primary dark:after:bg-on-primary'
+                      ? 'bg-primary text-on-primary shadow-sm'
                       : 'text-ink hover:bg-highlight hover:text-ink dark:text-lavender dark:hover:bg-surface-2 dark:hover:text-lavender'
                   }`}
                 >

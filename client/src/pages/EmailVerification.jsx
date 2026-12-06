@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useContext, useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import AuthLayout from '../components/AuthLayout';
-import { API_BASE, setStoredToken, setStoredUser } from '../lib/api';
+import { AuthContext } from '../context/AuthContext';
+import { API_BASE } from '../lib/api';
 import styles from './EmailVerification.module.css';
 
 export default function EmailVerification() {
@@ -10,7 +11,8 @@ export default function EmailVerification() {
   const isAr = i18n.language === 'ar';
   const navigate = useNavigate();
   const location = useLocation();
-  const { email } = location.state || {};
+  const { completeSession } = useContext(AuthContext);
+  const { email, emailDelivered } = location.state || {};
   const verificationEmail = String(email || '').trim().toLowerCase();
 
   const [loading, setLoading] = useState(false);
@@ -19,7 +21,6 @@ export default function EmailVerification() {
   const [success, setSuccess] = useState(false);
   const [resendDisabled, setResendDisabled] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [showResend, setShowResend] = useState(false);
 
   // Countdown for resend
   useEffect(() => {
@@ -39,7 +40,7 @@ export default function EmailVerification() {
   // Auto-focus next input on input change
   const inputs = useRef(null);
 
-  const handleInputChange = (index, value) => {
+  const handleInputChange = (index) => {
     const nextIndex = index + 1;
     if (nextIndex < 6) {
       setOtpParts(prev => {
@@ -95,61 +96,57 @@ export default function EmailVerification() {
       const data = await result.json();
       setLoading(false);
       if (result.ok) {
+        if (!data.token) {
+          setError(data.message || t('auth.loginFailed'));
+          return;
+        }
+
+        const userData = { ...data };
+        delete userData.token;
+        delete userData.message;
+        delete userData.code;
+
+        // Update the auth context immediately. Writing storage alone is not
+        // enough: the provider would still consider the user signed out and
+        // ProtectedRoute would redirect away from the dashboard.
+        completeSession(userData, data.token, true);
         setSuccess(true);
-        const { token, ...userData } = data;
-        setStoredUser(userData, true);
-        setStoredToken(token, true);
         setTimeout(() => {
           navigate('/dashboard');
         }, 2000);
       } else {
         setError(data.message || t('auth.invalidOtp'));
-        // Increment attempts
-        try {
-          await fetch(`${API_BASE}/auth/increment-otp-attempts`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: verificationEmail }),
-          });
-        } catch (err) {
-          // Ignore
-        }
       }
-    } catch (err) {
+    } catch {
       setLoading(false);
       setError(t('auth.networkError'));
     }
   };
 
   const resendOtp = async () => {
-    setResendDisabled(true);
-    setResendCooldown(300); // 5 minutes countdown in seconds
-    setShowResend(false);
+    if (!verificationEmail) {
+      setError(t('auth.emailRequired'));
+      return;
+    }
+
+    setError('');
     try {
-      await fetch(`${API_BASE}/auth/resend-otp`, {
+      const result = await fetch(`${API_BASE}/auth/resend-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: verificationEmail }),
       });
-    } catch (err) {
-      // ignore
+      const data = await result.json();
+      if (!result.ok) {
+        setError(data.message || t('auth.serviceUnavailable'));
+        return;
+      }
+      setResendDisabled(true);
+      setResendCooldown(300); // 5 minutes countdown in seconds
+    } catch {
+      setError(t('auth.networkError'));
     }
   };
-
-  // Start cooldown timer when component mounts
-  useEffect(() => {
-    if (resendCooldown > 0) {
-      const interval = setInterval(() => {
-        setResendCooldown(prev => prev - 1);
-        if (prev <= 1) {
-          clearInterval(interval);
-          setResendCooldown(0);
-          setResendDisabled(false);
-        }
-      }, 1000);
-      return () => clearInterval(interval);
-    }
-  }, [resendCooldown]);
 
   return (
     <AuthLayout>
@@ -171,9 +168,19 @@ export default function EmailVerification() {
               <p className="text-center text-base text-ink-soft">
                 {isAr ? 'تم إرسال رمز التحقق المكون من 6 أرقام إلى بريدك الإلكتروني' : 'A 6-digit verification code has been sent to your email address'}
               </p>
+              {emailDelivered === false && (
+                <p
+                  role="status"
+                  className="mt-3 rounded-lg border border-line bg-canvas p-3 text-center text-sm text-ink-soft"
+                >
+                  {t('auth.emailDeliveryUnavailable')}
+                </p>
+              )}
               <p className="text-center text-sm text-ink-soft mt-2">
-                {isAr ? 'البريد الإلكتروني': 'Email'}:
-                <span className="font-medium">{isAr ? '*****' : '*****'}@edufanor.com</span>
+                {isAr ? 'البريد الإلكتروني' : 'Email'}:
+                <span className="font-medium break-all" dir="ltr">
+                  {verificationEmail || '—'}
+                </span>
               </p>
 
               {error && (
@@ -203,7 +210,7 @@ export default function EmailVerification() {
                         parts[i] = value;
                         return parts;
                       });
-                      handleInputChange(i, value);
+                      handleInputChange(i);
                       if (value.length === 1 && i < 5) {
                         handleKeyDown({ key: 'ArrowRight', target: { value } }, i);
                       }
@@ -217,21 +224,20 @@ export default function EmailVerification() {
                 ))}
               </div>
 
-              <button type="submit" disabled={loading || resendDisabled} className="btn w-full mt-4">
-                {loading ? t('auth.resending') : resendDisabled ? `جاري العد ${resendCooldown} ثانية` : t('auth.verifyOtp')}
+              <button type="submit" disabled={loading} className="btn w-full mt-4">
+                {loading ? t('auth.verifying') : t('auth.verifyOtp')}
               </button>
 
-              {resendDisabled && (
-                <p className="text-center text-sm mt-2 text-ink-soft">
-                  {isAr ? 'يمكنك إعادة الطلب بعد {cooldown} ثانية' : `Resend in {cooldown} seconds`}
-                </p>
-              )}
-
-              {showResend && (
-                <button onClick={() => setShowResend(false)} className="text-sm text-ink-soft hover:text-primary">
-                  {isAr ? 'إلغاء' : 'Cancel'}
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={resendOtp}
+                disabled={resendDisabled}
+                className="mt-3 w-full rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink-soft hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {resendDisabled
+                  ? `${isAr ? 'إعادة الإرسال بعد' : 'Resend in'} ${resendCooldown}s`
+                  : t('auth.resendCode')}
+              </button>
 
               <p className="text-center text-sm text-ink-soft mt-4">
                 {isAr ? 'هل لديك حساب؟ تسجيل الدخول' : 'Already have an account? Login'}

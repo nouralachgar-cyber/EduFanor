@@ -1,4 +1,6 @@
 const User = require('../models/User');
+const ActivityEvent = require('../models/ActivityEvent');
+const { recordDailyLogin } = require('../services/dailyLoginService');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
@@ -24,6 +26,40 @@ const createTransporter = () => {
 };
 
 const transporter = createTransporter();
+
+const getFromAddress = () => {
+  const sender =
+    process.env.EMAIL_FROM?.trim() ||
+    process.env.EMAIL_USER?.trim() ||
+    'noreply@edufanor.com';
+  return `"EduFanor" <${sender}>`;
+};
+
+// Local-development escape hatch. When SMTP credentials are not valid yet, the
+// OTP is written to the server console instead of permanently blocking signup.
+// This is opt-in and explicitly disabled in production.
+const canLogDevOtp = () =>
+  process.env.NODE_ENV !== 'production' && process.env.DEV_OTP_LOG === 'true';
+
+const logDevOtp = (email, otp) => {
+  if (!canLogDevOtp()) return;
+  console.warn(`[dev] Email delivery unavailable. Verification OTP for ${email}: ${otp}`);
+};
+
+const recordFailedOtpAttempt = async (email) => {
+  if (!email) return;
+
+  const cleanEmail = String(email).trim().toLowerCase();
+  const user = await User.findOne({ email: cleanEmail });
+  if (!user) return;
+
+  user.verificationAttempts = (user.verificationAttempts || 0) + 1;
+  if (user.verificationAttempts >= 3) {
+    user.verificationCode = undefined;
+    user.verificationCodeExpires = new Date(Date.now() - 1000);
+  }
+  await user.save({ validateBeforeSave: false });
+};
 
 const LEGACY_ADMIN_EMAIL = 'noura@edufanor.com';
 const adminAttempts = new Map();
@@ -124,22 +160,35 @@ const registerUser = async (req, res) => {
       verificationAttempts: 0,
     });
 
-    // Send OTP email
+    // Send OTP email. In local development an invalid SMTP configuration must
+    // not make signup impossible; the code is printed to the server console
+    // instead when DEV_OTP_LOG=true.
+    let emailDelivered = true;
     try {
       await sendEmailVerificationEmail(user.email, otp);
     } catch (emailError) {
-      // Even if email fails, still return success to avoid revealing email existence
-      // But we should still clean up the pending registration
-      await User.deleteOne({ email: cleanEmail });
-      return res.status(200).json({ message: 'Service temporarily unavailable. Please try again later.', code: 'SERVICE_UNAVAILABLE' });
+      console.error('Registration email failed:', emailError.message);
+      if (!canLogDevOtp()) {
+        await User.deleteOne({ _id: user._id });
+        return res.status(503).json({
+          message:
+            'We could not send the verification email. Please try again later or contact support.',
+          code: 'EMAIL_SEND_FAILED',
+        });
+      }
+      emailDelivered = false;
+      logDevOtp(cleanEmail, otp);
     }
 
     // Return pending registration response - do NOT create active account yet
     res.status(200).json({
-      message: 'A verification code has been sent to your email address. Please check your inbox and enter the 6-digit code to complete your registration.',
+      message: emailDelivered
+        ? 'A verification code has been sent to your email address. Please check your inbox and enter the 6-digit code to complete your registration.'
+        : 'Email delivery is unavailable. Check the server console for the verification code.',
       code: 'PENDING_REGISTRATION',
       pendingUserId: user._id,
       email: cleanEmail,
+      emailDelivered,
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error: ' + error.message, code: 'SERVER_ERROR' });
@@ -150,7 +199,7 @@ const registerUser = async (req, res) => {
 // @access  Private
 const sendEmailVerificationEmail = async (email, otp) => {
   await transporter.sendMail({
-    from: `"EduFanor" <${process.env.EMAIL_FROM || 'noreply@edufanor.com'}>`,
+    from: getFromAddress(),
     to: email,
     subject: 'EduFanor - Email Verification',
     html: `
@@ -194,9 +243,14 @@ const loginUser = async (req, res) => {
     // Evidence of prior verification: status is 'active' and no verification code.
     // These accounts should be treated as verified and granted login access.
     if (!user.isEmailVerified) {
-      // Check if this is an existing account that was verified through the old flow
-      // (status is active and no verification code remains)
-      const wasOldFlowVerified = user.status === 'active' && user.verificationCode === undefined;
+      // Check if this is an existing account that was verified through the old
+      // flow. Locked-out accounts also have no code, but they retain an
+      // expiration timestamp and failed attempts, so they must not pass here.
+      const wasOldFlowVerified =
+        user.status === 'active' &&
+        user.verificationCode === undefined &&
+        user.verificationCodeExpires === undefined &&
+        (user.verificationAttempts || 0) === 0;
       if (wasOldFlowVerified) {
         // Mark as verified for this and future logins
         user.isEmailVerified = true;
@@ -217,6 +271,16 @@ const loginUser = async (req, res) => {
 
       user.lastLoginAt = new Date();
       await user.save();
+
+      // Record today's student visit for the activity calendar. This is
+      // idempotent per UTC day and must never block or fail the login.
+      if (user.role === 'student') {
+        try {
+          await recordDailyLogin(ActivityEvent, user._id);
+        } catch (loginActivityError) {
+          console.error('Unable to record daily login:', loginActivityError.message);
+        }
+      }
 
       res.json({
         ...publicUser(user),
@@ -293,10 +357,11 @@ const getMe = async (req, res) => {
 // @desc    Send password reset email
 // @access  Private (called by forgotPassword)
 const sendPasswordResetEmail = async (email, resetToken) => {
-  const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
+  const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
+  const resetUrl = `${frontendUrl}/reset-password/${resetToken}`;
 
   await transporter.sendMail({
-    from: `"EduFanor" <${process.env.EMAIL_FROM || 'noreply@edufanor.com'}>`,
+    from: getFromAddress(),
     to: email,
     subject: 'EduFanor - Password Reset Request',
     html: `
@@ -415,50 +480,48 @@ const resetPassword = async (req, res) => {
 // @access  Public
 const verifyOtp = async (req, res) => {
   try {
-    const { otp } = req.body;
+    const { otp, email } = req.body;
 
-    if (!otp) {
-      return res.status(400).json({ message: 'OTP is required', code: 'MISSING_OTP' });
+    if (!otp || !email) {
+      return res.status(400).json({ message: 'Email and OTP are required', code: 'MISSING_FIELDS' });
     }
 
-    if (otp.length !== 6) {
+    if (String(otp).length !== 6) {
       return res.status(400).json({ message: 'Invalid OTP format', code: 'INVALID_OTP_FORMAT' });
     }
 
-    // Find user with valid, not-expired OTP
+    const cleanEmail = String(email).trim().toLowerCase();
+
+    // Bind the OTP to the email address so a code cannot be used for another account.
     const user = await User.findOne({
-      verificationCode: crypto.createHash('sha256').update(otp).digest('hex'),
+      email: cleanEmail,
+      verificationCode: crypto.createHash('sha256').update(String(otp)).digest('hex'),
       verificationCodeExpires: { $gt: Date.now() },
-      verificationAttempts: { $lt: 3 } // Allow up to 3 attempts
+      verificationAttempts: { $lt: 3 }, // Allow up to 3 attempts
     });
 
     if (!user) {
-      // Increment failed attempts
-      const key = `${req.body.email || 'unknown'}:otp`;
-      try {
-        await fetch('/api/auth/increment-otp-attempts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: req.body.email }),
-        });
-      } catch (e) {
-        // Ignore fetch errors for attempt tracking
-      }
+      await recordFailedOtpAttempt(cleanEmail);
       return res.status(400).json({ message: 'Invalid or expired OTP', code: 'INVALID_OR_EXPIRED_OTP' });
     }
 
-    // Check if OTP already used (verificationCode cleared after first use)
-    if (user.verificationCode === undefined) {
-      return res.status(400).json({ message: 'OTP already used', code: 'OTP_ALREADY_USED' });
-    }
-
-    // OTP verified - clear verification code
+    // OTP verified - clear verification code and issue a short-lived reset token.
     user.verificationCode = undefined;
     user.verificationCodeExpires = undefined;
     user.verificationAttempts = 3; // Mark as completed
     await user.save();
 
-    res.status(200).json({ message: 'OTP verified successfully', code: 'OTP_VERIFIED' });
+    const resetToken = jwt.sign(
+      { id: user._id.toString(), purpose: 'password-reset' },
+      process.env.JWT_SECRET,
+      { expiresIn: '15m' }
+    );
+
+    res.status(200).json({
+      message: 'OTP verified successfully',
+      code: 'OTP_VERIFIED',
+      resetToken,
+    });
   } catch (error) {
     res.status(500).json({ message: 'Server error: ' + error.message, code: 'SERVER_ERROR' });
   }
@@ -494,18 +557,20 @@ const resendOtp = async (req, res) => {
     const otp = String(crypto.randomInt(100000, 999999 + 1));
 
     // Hash the OTP and set expiration (10 minutes)
-    const otpHash = await crypto.createHash('sha256').update(otp).digest('hex');
+    const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
     user.verificationCode = otpHash;
     user.verificationCodeExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
     user.verificationAttempts = 0;
     await user.save({ validateBeforeSave: false });
+    recordOtpAttempt(otpKey);
 
     // Send OTP email
     try {
       await sendOtpEmail(user.email, otp);
     } catch (emailError) {
-      // Even if email fails, still return success
-      return res.status(200).json({ message: 'If an account with this email exists, an OTP has been sent.', code: 'OTP_SENT' });
+      // Keep the response generic, but make the failure visible to operators.
+      console.error('OTP email failed:', emailError.message);
+      logDevOtp(user.email, otp);
     }
 
     res.status(200).json({ message: 'If an account with this email exists, an OTP has been sent.', code: 'OTP_SENT' });
@@ -555,7 +620,7 @@ const incrementOtpAttempts = async (req, res) => {
 // @access  Public (after OTP verification)
 const newPassword = async (req, res) => {
   try {
-    const { password, confirmPassword } = req.body;
+    const { password, confirmPassword, resetToken } = req.body;
 
     if (!password || !confirmPassword) {
       return res.status(400).json({ message: 'Password and confirmation are required', code: 'MISSING_FIELDS' });
@@ -569,14 +634,27 @@ const newPassword = async (req, res) => {
       return res.status(400).json({ message: 'Password must be at least 8 characters', code: 'PASSWORD_TOO_SHORT' });
     }
 
-    // Find user with valid verification state
-    const user = await User.findOne({
-      verificationCodeExpires: { $gt: Date.now() },
-      verificationAttempts: { $lt: 3 }
-    });
+    if (!resetToken) {
+      return res.status(400).json({ message: 'Please verify OTP first', code: 'MISSING_RESET_TOKEN' });
+    }
 
+    let payload;
+    try {
+      payload = jwt.verify(resetToken, process.env.JWT_SECRET);
+    } catch {
+      return res.status(400).json({
+        message: 'The password reset session has expired. Please request a new OTP.',
+        code: 'INVALID_OR_EXPIRED_RESET_TOKEN',
+      });
+    }
+
+    if (payload?.purpose !== 'password-reset' || !payload?.id) {
+      return res.status(400).json({ message: 'Invalid password reset token', code: 'INVALID_RESET_TOKEN' });
+    }
+
+    const user = await User.findById(payload.id);
     if (!user) {
-      return res.status(400).json({ message: 'Please verify OTP first', code: 'PLEASE_VERIFY_OTP_FIRST' });
+      return res.status(400).json({ message: 'Account not found', code: 'ACCOUNT_NOT_FOUND' });
     }
 
     // Hash the new password
@@ -585,13 +663,14 @@ const newPassword = async (req, res) => {
 
     // Update password and clear verification state
     user.password = hashedPassword;
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
     user.verificationCode = undefined;
     user.verificationCodeExpires = undefined;
     user.verificationAttempts = 3;
     await user.save();
 
-    // Generate new auth token
-    const newToken = user.generateAuthToken();
+    const newToken = generateToken(user._id);
 
     res.status(200).json({
       ...publicUser(user),
@@ -659,18 +738,20 @@ const requestOtp = async (req, res) => {
     const otp = String(crypto.randomInt(100000, 999999 + 1));
 
     // Hash the OTP and set expiration (10 minutes)
-    const otpHash = await crypto.createHash('sha256').update(otp).digest('hex');
+    const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
     user.verificationCode = otpHash;
     user.verificationCodeExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
     user.verificationAttempts = 0;
     await user.save({ validateBeforeSave: false });
+    recordOtpAttempt(otpKey);
 
     // Send OTP email
     try {
       await sendOtpEmail(user.email, otp);
     } catch (emailError) {
-      // Even if email fails, still return success to avoid revealing email existence
-      return res.status(200).json({ message: 'If an account with this email exists, an OTP has been sent.', code: 'OTP_SENT' });
+      // Keep the response generic, but make the failure visible to operators.
+      console.error('OTP email failed:', emailError.message);
+      logDevOtp(user.email, otp);
     }
 
     res.status(200).json({ message: 'If an account with this email exists, an OTP has been sent.', code: 'OTP_SENT' });
@@ -683,7 +764,7 @@ const requestOtp = async (req, res) => {
 // @access  Private
 const sendOtpEmail = async (email, otp) => {
   await transporter.sendMail({
-    from: `"EduFanor" <${process.env.EMAIL_FROM || 'noreply@edufanor.com'}>`,
+    from: getFromAddress(),
     to: email,
     subject: 'EduFanor - Password Recovery OTP',
     html: `
@@ -712,11 +793,11 @@ const verifyOtpAndCreateAccount = async (req, res) => {
   try {
     const { otp, email } = req.body;
 
-    if (!otp) {
-      return res.status(400).json({ message: 'OTP is required', code: 'MISSING_OTP' });
+    if (!otp || !email) {
+      return res.status(400).json({ message: 'Email and OTP are required', code: 'MISSING_FIELDS' });
     }
 
-    if (otp.length !== 6) {
+    if (String(otp).length !== 6) {
       return res.status(400).json({ message: 'Invalid OTP format', code: 'INVALID_OTP_FORMAT' });
     }
 
@@ -732,22 +813,8 @@ const verifyOtpAndCreateAccount = async (req, res) => {
     });
 
     if (!user) {
-      // Increment failed attempts
-      try {
-        await fetch('/api/auth/increment-otp-attempts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
-        });
-      } catch (e) {
-        // Ignore fetch errors for attempt tracking
-      }
+      await recordFailedOtpAttempt(cleanEmail);
       return res.status(400).json({ message: 'Invalid or expired OTP', code: 'INVALID_OR_EXPIRED_OTP' });
-    }
-
-    // Check if OTP already used
-    if (user.verificationCode === undefined) {
-      return res.status(400).json({ message: 'OTP already used', code: 'OTP_ALREADY_USED' });
     }
 
     // Mark email as verified and clear verification state
@@ -758,7 +825,7 @@ const verifyOtpAndCreateAccount = async (req, res) => {
     await user.save();
 
     // Generate auth token
-    const newToken = user.generateAuthToken();
+    const newToken = generateToken(user._id);
 
     res.status(201).json({
       ...publicUser(user),

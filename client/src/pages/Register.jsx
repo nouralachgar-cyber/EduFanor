@@ -47,6 +47,7 @@ export default function Register() {
         state: {
           pendingUserId: result.data.pendingUserId,
           email: result.data.email,
+          emailDelivered: result.data.emailDelivered,
         }
       });
       return;

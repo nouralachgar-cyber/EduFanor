@@ -105,66 +105,66 @@
 @layer base {
   :root {
     color-scheme: light;
-    --palette-canvas: #FDF8FD;
+    --palette-canvas: #F3F1F5;
     --palette-surface: #FFFFFF;
-    --palette-surface-2: #F2E4F3;
-    --palette-highlight: #EAD5E9;
-    --palette-lavender: #7D4A78;
-    --palette-lilac: #D2A7C8;
-    --palette-muted: #563054;
-    --palette-ink: #2E1A2E;
-    --palette-ink-soft: #563054;
-    --palette-line: rgba(210, 167, 200, 0.52);
-    --palette-line-strong: #D2A7C8;
-    --palette-primary: #7D4A78;
-    --palette-primary-hover: #563054;
-    --palette-on-primary: #FDF8FD;
-    --palette-on-dark: #FDF8FD;
-    --palette-scrim: #2E1A2E;
-    --palette-accent: #A56B9F;
-    --palette-accent-soft: #F2E4F3;
-    --palette-on-accent: #2E1A2E;
-    --palette-positive: #563054;
-    --palette-positive-soft: #F2E4F3;
-    --palette-positive-ink: #2E1A2E;
-    --palette-caution: #7D4A78;
-    --palette-caution-soft: #EAD5E9;
-    --palette-caution-ink: #2E1A2E;
-    --palette-negative: #563054;
-    --palette-negative-soft: #EAD5E9;
-    --palette-negative-ink: #2E1A2E;
+    --palette-surface-2: #EFEAF6;
+    --palette-highlight: #F0D9FF;
+    --palette-lavender: #635985;
+    --palette-lilac: #BFA2DB;
+    --palette-muted: #7F7C82;
+    --palette-ink: #393053;
+    --palette-ink-soft: #6E6A78;
+    --palette-line: rgba(99, 89, 133, 0.2);
+    --palette-line-strong: rgba(99, 89, 133, 0.45);
+    --palette-primary: #635985;
+    --palette-primary-hover: #443C68;
+    --palette-on-primary: #F3F1F5;
+    --palette-on-dark: #F3F1F5;
+    --palette-scrim: #18122B;
+    --palette-accent: #BFA2DB;
+    --palette-accent-soft: #EFEAF6;
+    --palette-on-accent: #393053;
+    --palette-positive: #2F7D5B;
+    --palette-positive-soft: #E3F3EA;
+    --palette-positive-ink: #1F5C41;
+    --palette-caution: #9A6B1E;
+    --palette-caution-soft: #FAF0DC;
+    --palette-caution-ink: #7A5410;
+    --palette-negative: #B23A4B;
+    --palette-negative-soft: #FBE9EC;
+    --palette-negative-ink: #8E2A3A;
   }
 
   .dark {
     color-scheme: dark;
-    --palette-canvas: #2E1A2E;
-    --palette-surface: #563054;
-    --palette-surface-2: rgba(125, 74, 120, 0.2);
-    --palette-highlight: rgba(125, 74, 120, 0.32);
-    --palette-lavender: #D2A7C8;
-    --palette-lilac: #F2E4F3;
-    --palette-muted: #D2A7C8;
-    --palette-ink: #F2E4F3;
-    --palette-ink-soft: #D2A7C8;
-    --palette-line: rgba(125, 74, 120, 0.58);
-    --palette-line-strong: #7D4A78;
-    --palette-primary: #A56B9F;
-    --palette-primary-hover: #D2A7C8;
-    --palette-on-primary: #2E1A2E;
-    --palette-on-dark: #F2E4F3;
-    --palette-scrim: #2E1A2E;
-    --palette-accent: #A56B9F;
-    --palette-accent-soft: rgba(125, 74, 120, 0.32);
-    --palette-on-accent: #2E1A2E;
-    --palette-positive: #D2A7C8;
-    --palette-positive-soft: rgba(125, 74, 120, 0.32);
-    --palette-positive-ink: #F2E4F3;
-    --palette-caution: #D2A7C8;
-    --palette-caution-soft: rgba(125, 74, 120, 0.32);
-    --palette-caution-ink: #F2E4F3;
-    --palette-negative: #D2A7C8;
-    --palette-negative-soft: rgba(125, 74, 120, 0.32);
-    --palette-negative-ink: #F2E4F3;
+    --palette-canvas: #18122B;
+    --palette-surface: #393053;
+    --palette-surface-2: #443C68;
+    --palette-highlight: rgba(99, 89, 133, 0.38);
+    --palette-lavender: #BFA2DB;
+    --palette-lilac: #F0D9FF;
+    --palette-muted: #A79FC0;
+    --palette-ink: #F3F1F5;
+    --palette-ink-soft: #C9C2DC;
+    --palette-line: rgba(191, 162, 219, 0.28);
+    --palette-line-strong: rgba(191, 162, 219, 0.55);
+    --palette-primary: #BFA2DB;
+    --palette-primary-hover: #F0D9FF;
+    --palette-on-primary: #18122B;
+    --palette-on-dark: #F3F1F5;
+    --palette-scrim: #18122B;
+    --palette-accent: #8B7BB8;
+    --palette-accent-soft: rgba(99, 89, 133, 0.4);
+    --palette-on-accent: #18122B;
+    --palette-positive: #7FD1A8;
+    --palette-positive-soft: rgba(47, 125, 91, 0.35);
+    --palette-positive-ink: #A9E8C6;
+    --palette-caution: #E8C47C;
+    --palette-caution-soft: rgba(154, 107, 30, 0.35);
+    --palette-caution-ink: #F2D9A0;
+    --palette-negative: #F29BA8;
+    --palette-negative-soft: rgba(178, 58, 75, 0.35);
+    --palette-negative-ink: #F8BCC4;
   }
 
   html {
@@ -185,8 +185,8 @@
 
   html:not(.dark) body {
     background-image:
-      radial-gradient(ellipse at 86% 0%, rgba(234, 213, 233, 0.48), transparent 34rem),
-      radial-gradient(ellipse at 0% 38%, rgba(242, 228, 243, 0.58), transparent 42rem);
+      radial-gradient(ellipse at 86% 0%, rgba(227, 217, 245, 0.48), transparent 34rem),
+      radial-gradient(ellipse at 0% 38%, rgba(240, 217, 255, 0.58), transparent 42rem);
     background-attachment: fixed;
   }
 
@@ -194,14 +194,14 @@
   html:not(.dark) .page-container,
   html:not(.dark) .admin-shell {
     background-image:
-      radial-gradient(ellipse at 88% 0%, rgba(234, 213, 233, 0.36), transparent 32rem),
-      radial-gradient(ellipse at 0% 48%, rgba(242, 228, 243, 0.42), transparent 38rem);
+      radial-gradient(ellipse at 88% 0%, rgba(227, 217, 245, 0.36), transparent 32rem),
+      radial-gradient(ellipse at 0% 48%, rgba(240, 217, 255, 0.42), transparent 38rem);
   }
 
   .dark body {
     background-image:
-      radial-gradient(ellipse at 12% 0%, rgba(125, 74, 120, 0.2), transparent 38rem),
-      radial-gradient(ellipse at 92% 38%, rgba(86, 48, 84, 0.22), transparent 42rem);
+      radial-gradient(ellipse at 12% 0%, rgba(99, 89, 133, 0.2), transparent 38rem),
+      radial-gradient(ellipse at 92% 38%, rgba(68, 60, 104, 0.22), transparent 42rem);
     background-attachment: fixed;
   }
 
@@ -453,7 +453,7 @@
   .input:focus {
     outline: none;
     border-color: var(--palette-lavender);
-    box-shadow: 0 0 0 3px rgba(165, 107, 159, 0.2);
+    box-shadow: 0 0 0 3px rgba(139, 123, 184, 0.2);
   }
 
   .input[dir="rtl"] {
@@ -568,17 +568,17 @@
 }
 
 .dark ::-webkit-scrollbar-track {
-  background: #2E1A2E;
+  background: #18122B;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  border: 2px solid #2E1A2E;
+  border: 2px solid #18122B;
   border-radius: 999px;
-  background: #7D4A78;
+  background: #635985;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #A56B9F;
+  background: #8B7BB8;
 }
 
 ::selection {
@@ -631,26 +631,26 @@ html.dark .stat-card,
 html.dark .course-card,
 html.dark .admin-card {
   border-color: var(--palette-line);
-  background: linear-gradient(145deg, rgba(125, 74, 120, 0.22), rgba(86, 48, 84, 0.88) 58%);
-  box-shadow: 0 18px 48px -34px rgba(46, 26, 46, 0.9), inset 0 1px 0 rgba(210, 167, 200, 0.08);
+  background: linear-gradient(145deg, rgba(99, 89, 133, 0.22), rgba(68, 60, 104, 0.88) 58%);
+  box-shadow: 0 18px 48px -34px rgba(24, 18, 43, 0.9), inset 0 1px 0 rgba(191, 162, 219, 0.08);
   backdrop-filter: blur(14px);
 }
 
 html.dark .card-hover:hover,
 html.dark .stat-card:hover,
 html.dark .course-card:hover {
-  border-color: rgba(210, 167, 200, 0.62);
-  box-shadow: 0 24px 54px -32px rgba(46, 26, 46, 0.95), 0 0 24px -16px rgba(210, 167, 200, 0.32);
+  border-color: rgba(191, 162, 219, 0.62);
+  box-shadow: 0 24px 54px -32px rgba(24, 18, 43, 0.95), 0 0 24px -16px rgba(191, 162, 219, 0.32);
 }
 
 html.dark .btn-primary {
-  background-image: linear-gradient(120deg, #A56B9F, #D2A7C8);
-  box-shadow: 0 12px 30px -16px rgba(165, 107, 159, 0.78), inset 0 1px 0 rgba(242, 228, 243, 0.22);
+  background-image: linear-gradient(120deg, #8B7BB8, #BFA2DB);
+  box-shadow: 0 12px 30px -16px rgba(139, 123, 184, 0.78), inset 0 1px 0 rgba(240, 217, 255, 0.22);
 }
 
 html.dark .btn-primary:hover {
-  background-image: linear-gradient(120deg, #D2A7C8, #A56B9F);
-  box-shadow: 0 16px 34px -16px rgba(210, 167, 200, 0.58);
+  background-image: linear-gradient(120deg, #BFA2DB, #8B7BB8);
+  box-shadow: 0 16px 34px -16px rgba(191, 162, 219, 0.58);
 }
 
 html.dark .input,
@@ -658,7 +658,7 @@ html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):n
 html.dark select,
 html.dark textarea {
   border-color: var(--palette-line);
-  background-color: rgba(46, 26, 46, 0.78);
+  background-color: rgba(24, 18, 43, 0.78);
   color: var(--palette-ink);
 }
 
@@ -667,21 +667,21 @@ html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):n
 html.dark select:focus,
 html.dark textarea:focus {
   border-color: var(--palette-lavender);
-  box-shadow: 0 0 0 3px rgba(210, 167, 200, 0.2);
+  box-shadow: 0 0 0 3px rgba(191, 162, 219, 0.2);
 }
 
 html.dark #root > div {
   background-image:
-    radial-gradient(ellipse at 82% 4%, rgba(125, 74, 120, 0.16), transparent 34rem),
-    radial-gradient(ellipse at 4% 62%, rgba(86, 48, 84, 0.16), transparent 40rem);
+    radial-gradient(ellipse at 82% 4%, rgba(99, 89, 133, 0.16), transparent 34rem),
+    radial-gradient(ellipse at 4% 62%, rgba(68, 60, 104, 0.16), transparent 40rem);
 }
 
 html.dark #root [class*="edufanor-auth-form"],
 html.dark #root [class*="edufanor-signup-form"],
 html.dark #root [class*="edufanar-forgot-card"] {
   border-color: var(--palette-line);
-  background: linear-gradient(145deg, rgba(125, 74, 120, 0.2), var(--palette-surface) 62%);
-  box-shadow: 0 24px 60px -38px rgba(46, 26, 46, 0.9), inset 0 1px 0 rgba(210, 167, 200, 0.08);
+  background: linear-gradient(145deg, rgba(99, 89, 133, 0.2), var(--palette-surface) 62%);
+  box-shadow: 0 24px 60px -38px rgba(24, 18, 43, 0.9), inset 0 1px 0 rgba(191, 162, 219, 0.08);
   backdrop-filter: blur(14px);
 }
 
@@ -714,7 +714,7 @@ html.dark #root [class*="edufanar-new-password-input"],
 html.dark #root [class*="edufanar-otp-input"],
 html.dark #root [class*="otp-input"] {
   border-color: var(--palette-line-strong);
-  background: rgba(46, 26, 46, 0.78);
+  background: rgba(24, 18, 43, 0.78);
   color: var(--palette-ink);
 }
 
@@ -725,7 +725,7 @@ html.dark #root [class*="edufanar-new-password-input"]:focus,
 html.dark #root [class*="edufanar-otp-input"]:focus,
 html.dark #root [class*="otp-input"]:focus {
   border-color: var(--palette-lavender);
-  box-shadow: 0 0 0 3px rgba(210, 167, 200, 0.2);
+  box-shadow: 0 0 0 3px rgba(191, 162, 219, 0.2);
 }
 
 html.dark #root [class*="edufanor-auth-submit"],
@@ -733,29 +733,29 @@ html.dark #root [class*="edufanor-signup-submit"],
 html.dark #root [class*="edufanar-forgot-btn"],
 html.dark #root [class*="edufanar-new-password-btn"] {
   border-color: transparent;
-  background: linear-gradient(120deg, #A56B9F, #D2A7C8);
+  background: linear-gradient(120deg, #8B7BB8, #BFA2DB);
   color: var(--palette-on-primary);
-  box-shadow: 0 12px 30px -16px rgba(165, 107, 159, 0.72);
+  box-shadow: 0 12px 30px -16px rgba(139, 123, 184, 0.72);
 }
 
 html.dark #root [class*="edufanor-auth-submit"]:hover:not(:disabled),
 html.dark #root [class*="edufanor-signup-submit"]:hover:not(:disabled),
 html.dark #root [class*="edufanar-forgot-btn"]:hover:not(:disabled),
 html.dark #root [class*="edufanar-new-password-btn"]:hover:not(:disabled) {
-  background: linear-gradient(120deg, #D2A7C8, #A56B9F);
+  background: linear-gradient(120deg, #BFA2DB, #8B7BB8);
 }
 
 html.dark #root [class*="edufanor-auth-error"],
 html.dark #root [class*="edufanor-signup-error"],
 html.dark #root [class*="message-error"] {
-  border-color: rgba(125, 74, 120, 0.7);
-  background: rgba(125, 74, 120, 0.25);
+  border-color: rgba(99, 89, 133, 0.7);
+  background: rgba(99, 89, 133, 0.25);
   color: var(--palette-ink);
 }
 
 html.dark #root [class*="message-success"] {
-  border-color: rgba(210, 167, 200, 0.36);
-  background: rgba(86, 48, 84, 0.8);
+  border-color: rgba(191, 162, 219, 0.36);
+  background: rgba(68, 60, 104, 0.8);
   color: var(--palette-lilac);
 }
 
@@ -768,11 +768,11 @@ html.dark #root [class*="edufanar-resend-btn"] {
 }
 
 .ai-modal-accent {
-  background: linear-gradient(90deg, #D2A7C8, #F2E4F3, #FDF8FD);
+  background: linear-gradient(90deg, #BFA2DB, #F0D9FF, #F3F1F5);
 }
 
 .dark .ai-modal-accent {
-  background: linear-gradient(90deg, #A56B9F, #D2A7C8, #563054);
+  background: linear-gradient(90deg, #8B7BB8, #BFA2DB, #443C68);
 }
 
 html:not(.dark) .card,
@@ -780,37 +780,37 @@ html:not(.dark) .stat-card,
 html:not(.dark) .course-card,
 html:not(.dark) .admin-card {
   border-color: var(--palette-line);
-  background: linear-gradient(145deg, #FFFFFF 0%, #FFFFFF 62%, rgba(242, 228, 243, 0.62) 100%);
-  box-shadow: 0 18px 44px -30px rgba(46, 26, 46, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  background: linear-gradient(145deg, #FFFFFF 0%, #FFFFFF 62%, rgba(240, 217, 255, 0.62) 100%);
+  box-shadow: 0 18px 44px -30px rgba(24, 18, 43, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 html:not(.dark) .card-hover:hover,
 html:not(.dark) .stat-card:hover,
 html:not(.dark) .course-card:hover {
   border-color: var(--palette-line-strong);
-  box-shadow: 0 24px 52px -32px rgba(46, 26, 46, 0.38), 0 0 24px -18px rgba(165, 107, 159, 0.42);
+  box-shadow: 0 24px 52px -32px rgba(24, 18, 43, 0.38), 0 0 24px -18px rgba(139, 123, 184, 0.42);
 }
 
 html:not(.dark) .card-elevated,
 html:not(.dark) .shadow-pop {
-  box-shadow: 0 18px 42px -26px rgba(46, 26, 46, 0.3);
+  box-shadow: 0 18px 42px -26px rgba(24, 18, 43, 0.3);
 }
 
 html:not(.dark) .certificate-document {
   border-color: var(--palette-line-strong);
-  box-shadow: 0 30px 80px -30px rgba(86, 48, 84, 0.35);
+  box-shadow: 0 30px 80px -30px rgba(68, 60, 104, 0.35);
 }
 
 html:not(.dark) .light-plum-cta {
   border-color: transparent;
-  background-image: linear-gradient(120deg, #A56B9F 0%, #7D4A78 56%, #563054 100%);
-  color: #FDF8FD;
-  box-shadow: 0 14px 32px -20px rgba(86, 48, 84, 0.72), inset 0 1px 0 rgba(253, 248, 253, 0.18);
+  background-image: linear-gradient(120deg, #8B7BB8 0%, #635985 56%, #443C68 100%);
+  color: #F3F1F5;
+  box-shadow: 0 14px 32px -20px rgba(68, 60, 104, 0.72), inset 0 1px 0 rgba(243, 241, 245, 0.18);
 }
 
 html:not(.dark) .light-plum-cta:hover {
-  background-image: linear-gradient(120deg, #7D4A78 0%, #563054 100%);
-  box-shadow: 0 18px 36px -20px rgba(86, 48, 84, 0.72);
+  background-image: linear-gradient(120deg, #635985 0%, #443C68 100%);
+  box-shadow: 0 18px 36px -20px rgba(68, 60, 104, 0.72);
 }
 
 html:not(.dark) .btn-primary,
@@ -820,9 +820,9 @@ html:not(.dark) #root [class*="edufanar-auth-submit"],
 html:not(.dark) #root [class*="edufanar-forgot-btn"],
 html:not(.dark) #root [class*="edufanar-new-password-btn"] {
   border-color: transparent;
-  background: linear-gradient(120deg, #A56B9F 0%, #7D4A78 56%, #563054 100%);
-  color: #FDF8FD;
-  box-shadow: 0 14px 32px -20px rgba(86, 48, 84, 0.72), inset 0 1px 0 rgba(253, 248, 253, 0.18);
+  background: linear-gradient(120deg, #8B7BB8 0%, #635985 56%, #443C68 100%);
+  color: #F3F1F5;
+  box-shadow: 0 14px 32px -20px rgba(68, 60, 104, 0.72), inset 0 1px 0 rgba(243, 241, 245, 0.18);
 }
 
 html:not(.dark) .btn-primary:hover,
@@ -831,15 +831,15 @@ html:not(.dark) #root [class*="edufanor-signup-submit"]:hover:not(:disabled),
 html:not(.dark) #root [class*="edufanar-auth-submit"]:hover:not(:disabled),
 html:not(.dark) #root [class*="edufanar-forgot-btn"]:hover:not(:disabled),
 html:not(.dark) #root [class*="edufanar-new-password-btn"]:hover:not(:disabled) {
-  background: linear-gradient(120deg, #7D4A78 0%, #563054 100%);
-  box-shadow: 0 18px 36px -20px rgba(86, 48, 84, 0.72);
+  background: linear-gradient(120deg, #635985 0%, #443C68 100%);
+  box-shadow: 0 18px 36px -20px rgba(68, 60, 104, 0.72);
 }
 
 html:not(.dark) #root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]),
 html:not(.dark) #root select,
 html:not(.dark) #root textarea {
   border-color: var(--palette-line-strong);
-  background-color: #FDF8FD;
+  background-color: #F3F1F5;
   color: var(--palette-ink);
 }
 
@@ -847,7 +847,7 @@ html:not(.dark) #root input:not([type="checkbox"]):not([type="radio"]):not([type
 html:not(.dark) #root select:focus,
 html:not(.dark) #root textarea:focus {
   border-color: var(--palette-accent);
-  box-shadow: 0 0 0 3px rgba(165, 107, 159, 0.2);
+  box-shadow: 0 0 0 3px rgba(139, 123, 184, 0.2);
 }
 
 html:not(.dark) #root input[type="checkbox"],
@@ -873,8 +873,8 @@ html:not(.dark) #root [class*="edufanor-signup-form"],
 html:not(.dark) #root [class*="edufanar-auth-form"],
 html:not(.dark) #root [class*="edufanar-forgot-card"] {
   border-color: var(--palette-line);
-  background: linear-gradient(145deg, #FFFFFF 0%, #FFFFFF 60%, rgba(242, 228, 243, 0.72) 100%);
-  box-shadow: 0 24px 56px -40px rgba(46, 26, 46, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  background: linear-gradient(145deg, #FFFFFF 0%, #FFFFFF 60%, rgba(240, 217, 255, 0.72) 100%);
+  box-shadow: 0 24px 56px -40px rgba(24, 18, 43, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 html:not(.dark) #root [class*="edufanor-auth-title"],
@@ -921,7 +921,7 @@ html:not(.dark) #root [class*="edufanar-new-password-input"],
 html:not(.dark) #root [class*="edufanar-otp-input"],
 html:not(.dark) #root [class*="otp-input"] {
   border-color: var(--palette-line-strong);
-  background: #FDF8FD;
+  background: #F3F1F5;
   color: var(--palette-ink);
 }
 
@@ -933,7 +933,7 @@ html:not(.dark) #root [class*="edufanar-new-password-input"]:focus,
 html:not(.dark) #root [class*="edufanar-otp-input"]:focus,
 html:not(.dark) #root [class*="otp-input"]:focus {
   border-color: var(--palette-accent);
-  box-shadow: 0 0 0 3px rgba(165, 107, 159, 0.2);
+  box-shadow: 0 0 0 3px rgba(139, 123, 184, 0.2);
 }
 
 html:not(.dark) #root [class*="edufanor-auth-span"],
@@ -972,34 +972,34 @@ html:not(.dark) #root [class*="edufanar-resend-btn"] {
 
 html:not(.dark) #root [class*="message-error"],
 html:not(.dark) #root [class*="auth-error"] {
-  border-color: rgba(125, 74, 120, 0.42);
-  background: rgba(234, 213, 233, 0.62);
+  border-color: rgba(99, 89, 133, 0.42);
+  background: rgba(227, 217, 245, 0.62);
   color: var(--palette-ink);
 }
 
 html:not(.dark) #root [class*="message-success"] {
-  border-color: rgba(165, 107, 159, 0.4);
-  background: rgba(242, 228, 243, 0.9);
+  border-color: rgba(139, 123, 184, 0.4);
+  background: rgba(240, 217, 255, 0.9);
   color: var(--palette-ink-soft);
 }
 
 html:not(.dark) #root footer {
-  border-color: rgba(210, 167, 200, 0.28);
-  background: linear-gradient(135deg, #2E1A2E 0%, #563054 100%);
-  color: #F2E4F3;
+  border-color: rgba(191, 162, 219, 0.28);
+  background: linear-gradient(135deg, #18122B 0%, #443C68 100%);
+  color: #F0D9FF;
 }
 
 html:not(.dark) #root footer :is(a, p, span, strong, svg) {
-  color: #F2E4F3;
+  color: #F0D9FF;
 }
 
 html:not(.dark) #root footer a:hover {
-  color: #D2A7C8;
+  color: #BFA2DB;
 }
 
 html:not(.dark) #root footer a svg,
 html:not(.dark) #root footer > div > div:first-child > a svg {
-  color: #D2A7C8;
+  color: #BFA2DB;
 }
 
 html:not(.dark) ::-webkit-scrollbar {
@@ -1008,15 +1008,15 @@ html:not(.dark) ::-webkit-scrollbar {
 }
 
 html:not(.dark) ::-webkit-scrollbar-track {
-  background: #F2E4F3;
+  background: #F0D9FF;
 }
 
 html:not(.dark) ::-webkit-scrollbar-thumb {
-  border: 2px solid #F2E4F3;
+  border: 2px solid #F0D9FF;
   border-radius: 999px;
-  background: #D2A7C8;
+  background: #BFA2DB;
 }
 
 html:not(.dark) ::-webkit-scrollbar-thumb:hover {
-  background: #A56B9F;
+  background: #8B7BB8;
 }

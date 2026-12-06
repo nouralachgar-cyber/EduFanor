@@ -184,5 +184,21 @@ test('E - Unauthenticated landing keeps login controls and explicit logout still
   );
   assert.match(auth, /const logout = \(\) => clearSession\(\);/);
   assert.match(admin, /const handleLogout[\s\S]*?logout\(\)/);
-  assert.match(navbar, /const handleLogout[\s\S]*?logout\(\)/);
+  assert.match(navbar, /const handleLogout[\s\S]*?logout\(\);/);
+  assert.match(navbar, /const handleLogout[\s\S]*?navigate\('\/login'\)/);
+});
+
+test('F - Student navbar keeps its dropdown above page content', () => {
+  const styles = readSource('src/styles/student.css');
+  const navbarRule = styles.match(/\.student-navbar\s*\{([^}]*)\}/);
+  assert.ok(navbarRule, 'student navbar rule should exist');
+
+  // These overrides made the header z-index 10 and position relative, so page
+  // blocks with z-index 10 painted over the dropdown and swallowed its clicks.
+  assert.doesNotMatch(navbarRule[1], /(?:^|;)\s*z-index\s*:/);
+  assert.doesNotMatch(navbarRule[1], /(?:^|;)\s*position\s*:/);
+
+  const navbar = readSource('src/components/Navbar.jsx');
+  assert.match(navbar, /student-navbar sticky top-0 z-50/);
+  assert.match(navbar, /role="menu"[\s\S]*?z-50/);
 });

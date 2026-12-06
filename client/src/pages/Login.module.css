@@ -113,7 +113,9 @@
 
 .edufanor-auth-input {
   width: 100%;
-  padding: 16px 12px 22px 12px;
+  /* Symmetric vertical padding: the hint span is only shown while the
+     input is empty (no floated label line below the text any more). */
+  padding: 16px 12px;
   outline: 0;
   border: 1px solid rgba(191, 162, 219, 0.6);
   border-radius: 10px;
@@ -141,38 +143,43 @@
 
 .edufanor-auth-form label .edufanor-auth-span {
   position: absolute;
+  /* Both inputs are dir="ltr", so the hint starts where typed text
+     starts (12px = input padding) in both RTL and LTR pages. */
   left: 12px;
   top: 16px;
+  /* Never overflow the input box. */
+  max-width: calc(100% - 24px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: #7F7C82;
   font-size: 0.9em;
+  line-height: 1.25;
   cursor: text;
   transition: 0.3s ease;
   pointer-events: none;
   background: transparent;
 }
 
+/* Password hint must also stop clear of the eye toggle at the right
+   (right: 10px + 32px wide, plus a 12px gap => 54px from the right
+   edge; 54px + the 12px left offset = 66px). */
+.edufanor-auth-form label .edufanor-auth-input-password + .edufanor-auth-span {
+  max-width: calc(100% - 66px);
+}
+
 :global(.dark) .edufanor-auth-form label .edufanor-auth-span {
   color: rgba(191, 162, 219, 0.75);
 }
 
+/* The span is only rendered while its input is empty (see Login.jsx:
+   email === '' / password === ''), so it always stays in this
+   placeholder position. Focusing an empty input only recolours it;
+   it must not move/resize (that was the old floated-label behaviour,
+   which shrank the hint to the bottom of the box on focus). */
 .edufanor-auth-input:placeholder-shown + .edufanor-auth-span {
   top: 16px;
   font-size: 0.9em;
-}
-
-.edufanor-auth-input:focus + .edufanor-auth-span,
-.edufanor-auth-input:valid + .edufanor-auth-span {
-  top: 32px;
-  font-size: 0.7em;
-  font-weight: 600;
-}
-
-.edufanor-auth-input:valid + .edufanor-auth-span {
-  color: #443C68;
-}
-
-:global(.dark) .edufanor-auth-input:valid + .edufanor-auth-span {
-  color: #F0D9FF;
 }
 
 .edufanor-auth-input:focus + .edufanor-auth-span {
@@ -239,7 +246,9 @@
 .edufanor-auth-eye {
   position: absolute;
   right: 10px;
-  top: 14px;
+  /* Vertically centred on the (now shorter) input at any height. */
+  top: 50%;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;

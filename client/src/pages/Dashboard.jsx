@@ -6,22 +6,32 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
 import { Flame, HeartPulse, Sparkles, Wind, X, Zap } from '../components/icons';
-import { getStudentId } from '../lib/progress';
 import { apiRequest, getStoredToken } from '../lib/api';
 import AchievementPanel from '../components/achievement/AchievementPanel';
 import DashboardHero from '../components/dashboard/DashboardHero';
-import SignalsStrip from '../components/dashboard/SignalsStrip';
 import {
   CertificatesPanel,
-  CourseRail,
+  CourseGrid,
   DailyChallenge,
   FeaturedCourse,
-  MomentumPanel,
-  ProfileCard,
+  LearningToolsPanel,
+  RecentActivity,
 } from '../components/dashboard/DashboardPanels';
-import TifaPet from '../components/tifa/TifaPet';
+import DailyActivityCalendar from '../components/dashboard/DailyActivityCalendar';
+import { recordDailyLogin } from '../lib/dailyLogin';
 import '../styles/dashboard.css';
 
+/**
+ * Student dashboard home.
+ *
+ * Information hierarchy (each fact appears exactly once):
+ *   1. Hero — greeting, next action, overall progress ring.
+ *   2. Featured course + learning tools (AI Tutor, Emergency Guide, quiz).
+ *   3. Daily Activity — TIFA companion + the real login calendar/streak.
+ *   4. Course grid — every course with its own progress.
+ *   5. Daily challenge + recent real activity + certificates.
+ *   6. Achievement panel (only real, earned achievements).
+ */
 export default function Dashboard() {
   const { t, i18n } = useTranslation();
   const { user } = useContext(AuthContext);
@@ -42,8 +52,10 @@ export default function Dashboard() {
     progressPercent,
     bestPercent,
     hasQuizAttempt,
-    streak,
-    weekActivity,
+    loginDates,
+    events,
+    refresh: refreshProgress,
+    loading: progressLoading,
   } = useStudentProgress(courseList);
   const achievementUserId = String(user?._id || user?.id || user?.email || '');
   const currentAchievementResponse =
@@ -73,9 +85,24 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (location.state?.celebrateAchievement) {
+      // Let TIFA (inside Daily Activity) celebrate the milestone with the student.
+      window.dispatchEvent(new CustomEvent('edu:tifa-celebrate'));
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.pathname, location.state, navigate]);
+
+  // Record today's visit once (the server dedupes per UTC day), then reload
+  // progress so the calendar includes today. Refreshing never duplicates.
+  useEffect(() => {
+    if (user?.role !== 'student' || !getStoredToken()) return undefined;
+    let cancelled = false;
+    recordDailyLogin(user?._id || user?.id || '').then((result) => {
+      if (!cancelled && result) refreshProgress();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshProgress, user?._id, user?.id, user?.role]);
 
   useEffect(() => {
     if (!guideModalOpen) return undefined;
@@ -86,7 +113,6 @@ export default function Dashboard() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [guideModalOpen]);
 
-  const studentId = getStudentId(user?.email);
   const firstName = user?.name ? user.name.split(' ')[0] : t('dashboard.studentName');
 
   const nextCourse =
@@ -96,73 +122,58 @@ export default function Dashboard() {
     ? 'transition-transform duration-200 group-hover:-translate-x-1'
     : 'transition-transform duration-200 group-hover:translate-x-1';
 
+  const openGuide = () => setGuideModalOpen(true);
+
   return (
     <div className="page-container min-h-full antialiased">
-      <div className="page-content space-y-5 sm:space-y-6" style={{ position: 'relative' }}>
-        <TifaPet reduceMotion={false} isAr={isAr} />
+      <div className="page-content dash-home" style={{ position: 'relative' }}>
         <DashboardHero
           firstName={firstName}
           isAr={isAr}
           t={t}
           progressPercent={progressPercent}
           totals={totals}
-          courseCount={courseStats.length}
-          streak={streak}
+          completedCourses={totalCompleted}
+          totalCourses={courseStats.length}
+          bestPercent={bestPercent}
+          hasQuizAttempt={hasQuizAttempt}
           nextCourse={nextCourse}
           arrowClass={arrowClass}
-          onOpenGuide={() => setGuideModalOpen(true)}
+          onOpenGuide={openGuide}
         />
 
-        <SignalsStrip
-          isAr={isAr}
-          progressPercent={progressPercent}
-          totals={totals}
-          courseStats={courseStats}
-          totalCompleted={totalCompleted}
-          bestPercent={bestPercent}
-          hasQuiz={hasQuizAttempt}
-          streak={streak}
-          weekActivity={weekActivity}
-        />
-
-        <div className="grid gap-5 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <FeaturedCourse course={nextCourse} isAr={isAr} t={t} arrowClass={arrowClass} />
-          <MomentumPanel
+          <LearningToolsPanel
             isAr={isAr}
             t={t}
-            streak={streak}
-            weekActivity={weekActivity}
             bestPercent={bestPercent}
-            hasQuiz={hasQuizAttempt}
-            arrowClass={arrowClass}
+            hasQuizAttempt={hasQuizAttempt}
+            onOpenGuide={openGuide}
           />
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-12">
-          <CourseRail
-            courseStats={courseStats}
-            certificatesByCourse={certificatesByCourse}
-            isAr={isAr}
-            t={t}
-          />
-          <ProfileCard
-            user={user}
-            isAr={isAr}
-            t={t}
-            studentId={studentId}
-            certificatesCount={certificates.length}
-            arrowClass={arrowClass}
-          />
-        </div>
+        <DailyActivityCalendar isAr={isAr} t={t} loginDates={loginDates} events={events} loading={progressLoading} />
 
-        <div className="grid gap-5 lg:grid-cols-12">
+        <CourseGrid
+          courseStats={courseStats}
+          certificatesByCourse={certificatesByCourse}
+          isAr={isAr}
+          t={t}
+          loading={progressLoading}
+        />
+
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <DailyChallenge isAr={isAr} t={t} courses={courseList} />
-          <CertificatesPanel
-            certificates={certificates}
-            isAr={isAr}
-            t={t}
-            arrowClass={arrowClass}
-          />
+          <div className="flex flex-col gap-5 lg:col-span-5">
+            <RecentActivity events={events} courses={courseList} isAr={isAr} t={t} />
+            <CertificatesPanel
+              certificates={certificates}
+              isAr={isAr}
+              t={t}
+              arrowClass={arrowClass}
+            />
+          </div>
         </div>
 
         {user?.role === 'student' && getStoredToken() && (
@@ -177,7 +188,7 @@ export default function Dashboard() {
           />
         )}
 
-        <p className="flex items-start gap-2 rounded-2xl border border-line bg-surface-2/70 px-4 py-3 text-[11px] leading-relaxed text-ink-soft">
+        <p className="dash-disclaimer">
           <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
           {t('footer.disclaimer')}
         </p>
@@ -206,7 +217,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => setGuideModalOpen(false)}
-                className="rounded-lg bg-surface-2 p-2 text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink active:scale-95"
+                className="rounded-lg bg-surface-2 p-2 text-ink-soft transition-colors hover:bg-highlight hover:text-ink active:scale-95"
                 aria-label={isAr ? 'إغلاق' : 'Close'}
               >
                 <X className="h-5 w-5" />

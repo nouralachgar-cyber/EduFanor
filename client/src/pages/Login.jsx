@@ -22,6 +22,9 @@ export default function Login() {
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
 
+  const emailLabel = isAr ? 'البريد الإلكتروني' : t('auth.email');
+  const passwordLabel = isAr ? 'كلمة المرور' : t('auth.password');
+
   const handleLogin = async (event) => {
     event.preventDefault();
     setErrorMsg('');
@@ -32,6 +35,10 @@ export default function Login() {
       if (!result?.success) {
         if (result?.code === 'INVALID_CREDENTIALS' || result?.status === 401) {
           setErrorMsg(t('auth.invalidCredentials'));
+        } else if (result?.code === 'ACCOUNT_NOT_VERIFIED') {
+          navigate('/email-verification', {
+            state: { email: email.trim().toLowerCase() },
+          });
         } else if (result?.code === 'ACCOUNT_SUSPENDED') {
           setErrorMsg(t('auth.accountSuspended'));
         } else if (result?.code === 'API_NOT_CONFIGURED') {
@@ -89,8 +96,11 @@ export default function Login() {
               onChange={(event) => setEmail(event.target.value)}
               placeholder=" "
               dir="ltr"
+              aria-label={emailLabel}
             />
-            <span className={styles['edufanor-auth-span']}>{t('auth.email')}</span>
+            {email === '' && (
+              <span aria-hidden="true" className={styles['edufanor-auth-span']}>{emailLabel}</span>
+            )}
           </label>
 
           <label>
@@ -102,8 +112,12 @@ export default function Login() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder=" "
+              dir="ltr"
+              aria-label={passwordLabel}
             />
-            <span className={styles['edufanor-auth-span']}>{t('auth.password')}</span>
+            {password === '' && (
+              <span aria-hidden="true" className={styles['edufanor-auth-span']}>{passwordLabel}</span>
+            )}
             <button
               type="button"
               className={styles['edufanor-auth-eye']}

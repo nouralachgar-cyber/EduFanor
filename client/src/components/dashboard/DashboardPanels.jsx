@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProgressRing from '../ProgressRing';
+import CourseArt from '../CourseArt';
 import { formatCertificateDate } from '../../lib/certificateLayout';
 import {
   getDailyPracticeQuestion,
@@ -12,6 +13,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Award,
+  BookCheck,
   Bot,
   CheckCircle2,
   ChevronRight,
@@ -20,7 +22,10 @@ import {
   Flame,
   HeartPulse,
   Lightbulb,
+  PlayCircle,
+  Sparkles,
   Target,
+  Trophy,
   Wind,
   XCircle,
 } from '../icons';
@@ -44,13 +49,9 @@ function DirectionalArrow({ isAr, className = 'h-4 w-4' }) {
   return isAr ? <ArrowLeft className={className} /> : <ArrowRight className={className} />;
 }
 
-function weekLabel(date, isAr) {
-  try {
-    return new Intl.DateTimeFormat(isAr ? 'ar' : 'en', { weekday: 'narrow' }).format(date);
-  } catch {
-    return '';
-  }
-}
+/* ------------------------------------------------------------------ */
+/* Featured / next course                                              */
+/* ------------------------------------------------------------------ */
 
 export function FeaturedCourse({ course, isAr, t, arrowClass }) {
   if (!course) {
@@ -59,7 +60,7 @@ export function FeaturedCourse({ course, isAr, t, arrowClass }) {
         <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-highlight text-primary">
           <CheckCircle2 className="h-7 w-7" />
         </span>
-        <h2 className="font-display text-xl font-semibold text-ink">
+        <h2 className="dash-display text-xl font-semibold text-ink">
           {isAr ? 'كل شيء جاهز للبدء' : 'Everything is ready to start'}
         </h2>
         <p className="max-w-sm text-sm text-ink-soft">
@@ -67,7 +68,7 @@ export function FeaturedCourse({ course, isAr, t, arrowClass }) {
             ? 'استعرض المساقات وابدأ رحلتك التعليمية الأولى.'
             : 'Browse the courses and begin your first learning path.'}
         </p>
-        <Link to="/courses" className="dash-cta">
+        <Link to="/courses" className="dash-cta dash-cta-on-light">
           {t('coursesPage.startCourse')}
           <DirectionalArrow isAr={isAr} />
         </Link>
@@ -81,15 +82,23 @@ export function FeaturedCourse({ course, isAr, t, arrowClass }) {
   const meta = `${course.duration} · ${course.lessons} ${t('coursesPage.lessonsCount')} · ${course.level}`;
 
   return (
-    <section className="dash-panel relative p-6 sm:p-8 lg:col-span-8">
-      <div
-        className="pointer-events-none absolute -end-20 -top-24 h-64 w-64 rounded-full bg-primary/10 blur-3xl"
-        aria-hidden="true"
-      />
-      <div className="relative z-10 grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <section className="dash-panel dash-featured lg:col-span-8" aria-label={course.title}>
+      {course.image && (
+        <div className="dash-featured-cover">
+          <img
+            src={course.image}
+            alt={course.title}
+            loading="lazy"
+            onError={(event) => {
+              event.currentTarget.parentElement.style.display = 'none';
+            }}
+          />
+        </div>
+      )}
+      <div className="dash-featured-body">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-highlight px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-highlight px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
               <Icon className="h-3.5 w-3.5 text-primary" />
               {label}
             </span>
@@ -103,10 +112,10 @@ export function FeaturedCourse({ course, isAr, t, arrowClass }) {
             )}
           </div>
 
-          <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
+          <p className="mt-4 text-[11px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
             {isAr ? 'تابع من حيث توقفت' : 'Continue where you left off'}
           </p>
-          <h2 className="mt-1 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
+          <h2 className="dash-display mt-1 text-2xl font-semibold leading-tight text-ink sm:text-3xl">
             {course.title}
           </h2>
           <p className="mt-2 line-clamp-2 max-w-lg text-sm leading-relaxed text-ink-soft">
@@ -145,7 +154,7 @@ export function FeaturedCourse({ course, isAr, t, arrowClass }) {
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Link to={`/lesson?id=${course.id}`} className="dash-cta !text-[13px]">
+            <Link to={`/lesson?id=${encodeURIComponent(course.id)}`} className="dash-cta dash-cta-on-light !text-[13px]">
               <span>
                 {course.completed ? t('coursesPage.continueCourse') : t('coursesPage.startCourse')}
               </span>
@@ -158,16 +167,12 @@ export function FeaturedCourse({ course, isAr, t, arrowClass }) {
           </div>
         </div>
 
-        <div className="relative mx-auto flex h-44 w-44 shrink-0 items-center justify-center">
-          <div
-            className="absolute inset-0 rounded-[2rem] border border-line bg-gradient-to-br from-highlight via-surface to-surface-2 shadow-inner"
-            aria-hidden="true"
-          />
-          <ProgressRing value={percent} size={176} stroke={11}>
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-lg">
-              <Icon className="h-8 w-8" />
+        <div className="dash-featured-ring">
+          <ProgressRing value={percent} size={152} stroke={11}>
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-on-primary shadow-lg">
+              <Icon className="h-7 w-7" />
             </span>
-            <span className="mt-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
+            <span className="mt-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
               {percent}%
             </span>
           </ProgressRing>
@@ -177,93 +182,68 @@ export function FeaturedCourse({ course, isAr, t, arrowClass }) {
   );
 }
 
-export function MomentumPanel({ isAr, t, streak, weekActivity, bestPercent, hasQuiz, arrowClass }) {
+/* ------------------------------------------------------------------ */
+/* Learning tools — AI Tutor, Emergency Guide, practice quiz           */
+/* ------------------------------------------------------------------ */
+
+export function LearningToolsPanel({ isAr, t, bestPercent, hasQuizAttempt, onOpenGuide }) {
   return (
-    <section className="dash-panel flex flex-col p-6 lg:col-span-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Flame className="h-4 w-4 text-primary" />
-          <h2 className="text-sm font-extrabold text-ink">
-            {isAr ? 'زخم التعلّم' : 'Learning momentum'}
-          </h2>
-        </div>
-        <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">
-          {isAr ? 'آخر ٧ أيام' : 'Last 7 days'}
+    <section className="flex flex-col gap-4 lg:col-span-4" aria-label={t('dashboard.toolsTitle')}>
+      <div className="dash-tool-ai dash-lift">
+        <span className="dash-tool-ai-icon" aria-hidden="true">
+          <Bot className="h-6 w-6" />
         </span>
-      </div>
-
-      <div className="mt-4 flex items-end gap-2">
-        <span className="font-display text-4xl font-semibold leading-none text-ink">{streak}</span>
-        <span className="pb-1 text-xs font-bold text-ink-soft">
-          {isAr ? 'يوم متتالٍ' : 'day streak'}
-        </span>
-      </div>
-
-      <div className="dash-week mt-4">
-        {weekActivity.map((day) => (
-          <div key={day.key} className="dash-week-day">
-            <span className="dash-week-label">{weekLabel(day.date, isAr)}</span>
-            <span
-              className="dash-week-dot"
-              data-active={day.active ? 'true' : 'false'}
-              data-today={day.isToday ? 'true' : 'false'}
-              aria-label={`${day.key}${day.active ? (isAr ? ' نشط' : ' active') : isAr ? ' غير نشط' : ''}`}
-            >
-              {day.active ? '•' : ''}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-5 grid gap-2">
-        <Link
-          to="/quizzes"
-          className="dash-lift group flex items-center justify-between rounded-xl border border-line bg-surface-2 px-3.5 py-3"
-        >
-          <span className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-caution-soft text-caution-ink">
-              <Target className="h-4 w-4" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-extrabold text-ink">
-                {isAr ? 'اختبر نفسك' : 'Practice quiz'}
-              </span>
-              <span className="block text-[10px] font-semibold text-ink-soft">
-                {hasQuiz ? `${isAr ? 'أفضل نتيجة' : 'Best'} ${bestPercent}%` : isAr ? 'ابدأ الآن' : 'Start now'}
-              </span>
-            </span>
-          </span>
-          <ChevronRight className={`h-4 w-4 shrink-0 text-ink-soft ${arrowClass}`} />
-        </Link>
-
-        <Link
-          to="/ai-tutor"
-          className="dash-lift group flex items-center justify-between rounded-xl border border-line bg-surface-2 px-3.5 py-3"
-        >
-          <span className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-highlight text-primary">
-              <Bot className="h-4 w-4" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-extrabold text-ink">
-                {t('dashboard.aiSection.title')}
-              </span>
-              <span className="block text-[10px] font-semibold text-ink-soft">
-                {t('dashboard.aiSection.startBtn')}
-              </span>
-            </span>
-          </span>
-          <ChevronRight className={`h-4 w-4 shrink-0 text-ink-soft ${arrowClass}`} />
+        <h2 className="dash-tool-ai-title">{t('dashboard.aiSection.title')}</h2>
+        <p className="dash-tool-ai-desc">{t('dashboard.aiSection.desc')}</p>
+        <Link to="/ai-tutor" className="dash-tool-ai-cta">
+          <span>{t('dashboard.aiSection.startBtn')}</span>
+          <DirectionalArrow isAr={isAr} className="h-4 w-4" />
         </Link>
       </div>
+
+      <button
+        type="button"
+        onClick={onOpenGuide}
+        className="dash-panel dash-lift dash-tool-row group w-full text-start"
+      >
+        <span className="dash-tool-row-icon dash-tool-row-icon--emergency">
+          <HeartPulse className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-extrabold text-ink">{t('dashboard.emergencyTitle')}</span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
+            {t('dashboard.emergencyDesc')}
+          </span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft rtl:-scale-x-100" aria-hidden="true" />
+      </button>
+
+      <Link to="/quizzes" className="dash-panel dash-lift dash-tool-row group">
+        <span className="dash-tool-row-icon dash-tool-row-icon--quiz">
+          <Target className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-extrabold text-ink">{t('dashboard.practiceQuizTitle')}</span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">
+            {hasQuizAttempt
+              ? `${t('dashboard.heroBestScore')} ${bestPercent}%`
+              : t('dashboard.practiceQuizStart')}
+          </span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft rtl:-scale-x-100" aria-hidden="true" />
+      </Link>
     </section>
   );
 }
 
-export function CourseRail({ courseStats, certificatesByCourse, isAr, t }) {
+/* ------------------------------------------------------------------ */
+/* Course grid                                                         */
+/* ------------------------------------------------------------------ */
+
+export function CourseGrid({ courseStats, certificatesByCourse, isAr, t, loading = false }) {
   return (
-    <section className="dash-panel p-6 lg:col-span-8">
-      <div className="flex items-end justify-between gap-3">
+    <section aria-label={isAr ? 'مسارك التعليمي' : 'Your learning path'}>
+      <div className="mb-4 flex items-end justify-between gap-3">
         <div>
           <h2 className="section-title">{isAr ? 'مسارك التعليمي' : 'Your learning path'}</h2>
           <p className="section-subtitle">
@@ -275,145 +255,217 @@ export function CourseRail({ courseStats, certificatesByCourse, isAr, t }) {
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-[11px] font-extrabold text-ink-soft transition-colors hover:bg-highlight hover:text-ink"
         >
           {t('dashboard.exploreSection.viewAll')}
-          <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
+          <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
         </Link>
       </div>
 
-      <div className="mt-5 space-y-2.5">
-        {courseStats.length === 0 && (
-          <p className="rounded-xl border border-dashed border-line bg-surface-2/40 p-6 text-center text-sm text-ink-soft">
-            {isAr ? 'لا توجد مساقات بعد.' : 'No courses yet.'}
-          </p>
-        )}
-        {courseStats.map((course) => {
-          const { Icon, label } = categoryMeta(course.category, isAr);
-          const certificate = certificatesByCourse[course.id];
-          const percent = Math.max(0, Math.min(100, course.percent || 0));
-          return (
-            <div
-              key={course.id}
-              className="dash-lift flex items-center gap-3 rounded-2xl border border-line bg-surface-2/40 p-3"
-            >
-              <span
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                  course.completed ? 'bg-positive-soft text-positive-ink' : 'bg-highlight text-primary'
-                }`}
-                title={label}
-              >
-                <Icon className="h-5 w-5" />
-              </span>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <Link
-                    to={`/lesson?id=${course.id}`}
-                    className="truncate text-sm font-extrabold text-ink transition-colors hover:text-primary"
-                  >
-                    {course.title}
-                  </Link>
-                  <span className="hidden shrink-0 text-[10px] font-extrabold text-ink-soft sm:inline">
-                    {percent}%
-                  </span>
-                </div>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-ink-soft">
-                  <span>{course.level}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    {course.lessons} {t('coursesPage.lessonsCount')}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{course.duration}</span>
-                  {course.completed && <CheckCircle2 className="h-3 w-3 text-positive-ink" />}
-                </div>
-                <div
-                  className="student-progress mt-2 h-1.5"
-                  role="progressbar"
-                  aria-label={course.title}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={percent}
-                >
-                  <i style={{ width: `${percent}%` }} />
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1.5">
-                {certificate && (
-                  <Link
-                    to={`/certificate/${certificate.courseKey}`}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-primary transition-colors hover:bg-highlight"
-                    aria-label={t('certificate.view')}
-                    title={t('certificate.view')}
-                  >
-                    <Award className="h-3.5 w-3.5" />
-                  </Link>
-                )}
-                <Link
-                  to={`/lesson?id=${course.id}`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-ink-soft transition-colors hover:bg-highlight hover:text-ink"
-                  aria-label={course.completed ? t('coursesPage.continueCourse') : t('coursesPage.startCourse')}
-                >
-                  <ChevronRight className="h-4 w-4 rtl:rotate-180" />
-                </Link>
-              </div>
+      {loading && courseStats.length === 0 ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="student-skeleton-card p-5" role="status">
+              <div className="student-skeleton h-32 w-full" />
+              <div className="student-skeleton mt-4 h-4 w-3/4" />
+              <div className="student-skeleton mt-2 h-4 w-1/2" />
+              <div className="student-skeleton mt-4 h-2 w-full" />
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      ) : courseStats.length === 0 ? (
+        <p className="dash-panel p-8 text-center text-sm text-ink-soft">
+          {isAr ? 'لا توجد مساقات بعد.' : 'No courses yet.'}
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {courseStats.map((course) => {
+            const { Icon, label } = categoryMeta(course.category, isAr);
+            const certificate = certificatesByCourse[course.id];
+            const percent = Math.max(0, Math.min(100, course.percent || 0));
+            return (
+              <article key={course.id} className="dash-panel dash-lift dash-course-card">
+                {course.image ? (
+                  <div className="dash-course-cover">
+                    <img
+                      src={course.image}
+                      alt={course.title}
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.parentElement.style.display = 'none';
+                      }}
+                    />
+                    {course.completed && (
+                      <span className="dash-course-cover-badge">
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <CourseArt category={course.category} completed={course.completed} />
+                )}
+
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-highlight px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-ink-soft">
+                      <Icon className="h-3 w-3 text-primary" aria-hidden="true" />
+                      {label}
+                    </span>
+                    {course.completed ? (
+                      <span className="chip bg-positive-soft text-positive-ink">
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                        {t('coursesPage.completed')}
+                      </span>
+                    ) : (
+                      <span className="chip bg-surface-2 text-ink-soft">{percent}%</span>
+                    )}
+                  </div>
+
+                  <h3 className="mt-3">
+                    <Link
+                      to={`/lesson?id=${encodeURIComponent(course.id)}`}
+                      className="font-display text-base font-bold leading-snug text-ink transition-colors hover:text-primary"
+                    >
+                      {course.title}
+                    </Link>
+                  </h3>
+                  <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-ink-soft">
+                    {course.description}
+                  </p>
+
+                  <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-ink-soft">
+                    <span>{course.level}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {course.lessons} {t('coursesPage.lessonsCount')}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{course.duration}</span>
+                  </p>
+
+                  <div
+                    className="student-progress mb-4 mt-3 h-1.5"
+                    role="progressbar"
+                    aria-label={course.title}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={percent}
+                  >
+                    <i style={{ width: `${percent}%` }} />
+                  </div>
+
+                  <div className="mt-auto flex items-center gap-2 border-t border-line pt-4">
+                    <Link
+                      to={`/lesson?id=${encodeURIComponent(course.id)}`}
+                      className="btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-extrabold"
+                    >
+                      {course.completed ? t('coursesPage.continueCourse') : t('coursesPage.startCourse')}
+                      <DirectionalArrow isAr={isAr} className="h-3.5 w-3.5" />
+                    </Link>
+                    {certificate && (
+                      <Link
+                        to={`/certificate/${certificate.courseKey}`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-primary transition-colors hover:bg-highlight"
+                        aria-label={t('certificate.view')}
+                        title={t('certificate.view')}
+                      >
+                        <Award className="h-4 w-4" />
+                      </Link>
+                    )}
+                    <span className="ms-auto text-[11px] font-bold text-ink-soft">
+                      {course.done} / {course.total}
+                    </span>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
 
-export function ProfileCard({ user, isAr, t, studentId, certificatesCount, arrowClass }) {
-  const initial = user?.name ? user.name.charAt(0).toUpperCase() : 'E';
-  const name = user?.name || t('dashboard.studentName');
+/* ------------------------------------------------------------------ */
+/* Recent learning activity (real server events)                       */
+/* ------------------------------------------------------------------ */
+
+const ACTIVITY_META = {
+  lesson_complete: { Icon: BookCheck, key: 'dashboard.activityLessonComplete', tone: 'activity' },
+  course_start: { Icon: PlayCircle, key: 'dashboard.activityCourseStart', tone: 'activity' },
+  course_complete: { Icon: Trophy, key: 'dashboard.activityCourseComplete', tone: 'done' },
+  quiz_attempt: { Icon: Target, key: 'dashboard.activityQuizAttempt', tone: 'quiz' },
+};
+
+export function RecentActivity({ events = [], courses = [], isAr, t }) {
+  const recent = useMemo(() => {
+    const list = (Array.isArray(events) ? events : [])
+      .filter((event) => event?.type && event.type !== 'daily_login')
+      .slice()
+      .sort((a, b) => new Date(b.occurredAt || 0) - new Date(a.occurredAt || 0))
+      .slice(0, 5);
+    return list;
+  }, [events]);
+
+  const titleFor = (courseKey) =>
+    (Array.isArray(courses) ? courses : []).find((course) => course.id === courseKey)?.title || '';
+
+  const locale = isAr ? 'ar-EG-u-nu-latn' : 'en-US';
+
   return (
-    <section className="dash-panel flex flex-col p-6 lg:col-span-4">
-      <div className="flex items-center gap-3">
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-accent text-xl font-extrabold text-on-primary shadow-md">
-          {initial}
-        </span>
-        <div className="min-w-0">
-          <h2 className="truncate text-base font-extrabold text-ink">{name}</h2>
-          <p className="truncate text-[11px] text-ink-soft" dir="ltr">
-            {user?.email}
-          </p>
-        </div>
+    <section className="dash-panel p-6" aria-label={t('dashboard.recentActivityTitle')}>
+      <div className="flex items-center gap-2">
+        <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+        <h2 className="text-sm font-extrabold text-ink">{t('dashboard.recentActivityTitle')}</h2>
       </div>
 
-      <span className="chip mt-4 w-fit bg-positive-soft text-positive-ink">
-        <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-        </span>
-        {t('studentCard.active')}
-      </span>
-
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <div className="dash-soft p-3">
-          <p className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-ink-soft">
-            {t('studentCard.idLabel')}
-          </p>
-          <p className="mt-1 truncate font-mono text-[11px] font-bold text-ink">{studentId}</p>
-        </div>
-        <div className="dash-soft p-3">
-          <p className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-ink-soft">
-            {isAr ? 'الشهادات' : 'Certificates'}
-          </p>
-          <p className="mt-1 font-display text-lg font-semibold leading-none text-ink">{certificatesCount}</p>
-        </div>
-      </div>
-
-      <Link
-        to="/profile"
-        className="mt-4 inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-xs font-extrabold text-ink transition-colors hover:bg-highlight"
-      >
-        {t('nav.profile')}
-        <DirectionalArrow isAr={isAr} className={`h-3.5 w-3.5 ${arrowClass}`} />
-      </Link>
+      {recent.length === 0 ? (
+        <p className="mt-4 rounded-xl border border-dashed border-line bg-surface-2/40 p-5 text-center text-xs leading-relaxed text-ink-soft">
+          {t('dashboard.noRecentActivity')}
+        </p>
+      ) : (
+        <ol className="dash-timeline mt-4">
+          {recent.map((event, index) => {
+            const meta = ACTIVITY_META[event.type] || {
+              Icon: Sparkles,
+              key: 'dashboard.activityGeneric',
+              tone: 'activity',
+            };
+            const Icon = meta.Icon;
+            const courseTitle = titleFor(event.courseKey);
+            const when = event.occurredAt
+              ? new Intl.DateTimeFormat(locale, {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+                }).format(new Date(event.occurredAt))
+              : '';
+            const score =
+              event.type === 'quiz_attempt' && Number.isFinite(event.percent)
+                ? `${Math.round(event.percent)}%`
+                : '';
+            return (
+              <li key={`${event.type}-${event.occurredAt || ''}-${index}`} className="dash-timeline-item">
+                <span className="dash-timeline-dot" data-tone={meta.tone} aria-hidden="true">
+                  <Icon className="h-3.5 w-3.5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-extrabold text-ink">
+                    {t(meta.key)}
+                    {score && <span className="text-primary"> · {score}</span>}
+                  </p>
+                  {courseTitle && <p className="mt-0.5 truncate text-[11px] font-semibold text-ink-soft">{courseTitle}</p>}
+                  {when && <p className="mt-0.5 text-[11px] text-ink-soft">{when}</p>}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </section>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Daily challenge (unchanged behaviour)                               */
+/* ------------------------------------------------------------------ */
 
 const DAILY_CHALLENGE_KEY = 'edu_daily_challenge_v1';
 
@@ -474,7 +526,7 @@ export function DailyChallenge({ isAr, t, courses = [] }) {
           <Target className="h-5 w-5" />
         </span>
         <div className="min-w-0">
-          <span className="inline-flex items-center rounded-full bg-caution-soft px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-caution-ink">
+          <span className="inline-flex items-center rounded-full bg-caution-soft px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-caution-ink">
             {t('challenge.title')}
           </span>
           <h2 className="mt-2 text-sm font-extrabold leading-snug text-ink">{question.question}</h2>
@@ -508,7 +560,7 @@ export function DailyChallenge({ isAr, t, courses = [] }) {
                   : 'border-line bg-surface-2 text-ink-soft hover:border-primary hover:bg-highlight'
               }`}
             >
-              <span className="me-2 inline-flex h-5 w-5 items-center justify-center rounded-full border border-current/30 text-[10px]">
+              <span className="me-2 inline-flex h-5 w-5 items-center justify-center rounded-full border border-current/30 text-[11px]">
                 {index + 1}
               </span>
               {option}
@@ -550,7 +602,7 @@ export function DailyChallenge({ isAr, t, courses = [] }) {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to={reviewHref}
-              className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-[10px] font-extrabold text-ink transition-colors hover:bg-highlight"
+              className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-[11px] font-extrabold text-ink transition-colors hover:bg-highlight"
             >
               {reviewCourse
                 ? isAr
@@ -561,7 +613,7 @@ export function DailyChallenge({ isAr, t, courses = [] }) {
                 : 'Browse courses'}
               {isAr ? <ArrowLeft className="h-3 w-3" /> : <ArrowRight className="h-3 w-3" />}
             </Link>
-            <span className="text-[10px] font-semibold opacity-80">
+            <span className="text-[11px] font-semibold opacity-80">
               {isAr ? 'سؤال جديد غداً.' : 'A new question tomorrow.'}
             </span>
           </div>
@@ -578,9 +630,13 @@ export function DailyChallenge({ isAr, t, courses = [] }) {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Certificates                                                        */
+/* ------------------------------------------------------------------ */
+
 export function CertificatesPanel({ certificates, isAr, t, arrowClass }) {
   return (
-    <section className="dash-panel flex flex-col p-6 lg:col-span-5">
+    <section className="dash-panel flex flex-col p-6">
       <div className="flex items-center gap-2">
         <Award className="h-4 w-4 text-primary" />
         <h2 className="text-sm font-extrabold text-ink">
@@ -603,7 +659,7 @@ export function CertificatesPanel({ certificates, isAr, t, arrowClass }) {
                 <span className="block truncate text-xs font-extrabold text-ink">
                   {certificate.courseTitle}
                 </span>
-                <span className="mt-0.5 block text-[10px] font-semibold text-ink-soft">
+                <span className="mt-0.5 block text-[11px] font-semibold text-ink-soft">
                   {formatCertificateDate(certificate.completedAt)} · {certificate.certificateId}
                 </span>
               </span>
@@ -611,7 +667,7 @@ export function CertificatesPanel({ certificates, isAr, t, arrowClass }) {
             </Link>
           ))}
           {certificates.length > 3 && (
-            <p className="text-center text-[10px] font-bold text-ink-soft">
+            <p className="text-center text-[11px] font-bold text-ink-soft">
               {isAr ? `+${certificates.length - 3} شهادات أخرى` : `+${certificates.length - 3} more`}
             </p>
           )}
@@ -631,7 +687,7 @@ export function CertificatesPanel({ certificates, isAr, t, arrowClass }) {
             className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-[11px] font-extrabold text-ink transition-colors hover:bg-highlight"
           >
             {t('dashboard.exploreSection.viewAll')}
-            <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" />
+            <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
           </Link>
         </div>
       )}

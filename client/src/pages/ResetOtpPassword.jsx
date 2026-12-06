@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import AuthLayout from '../components/AuthLayout';
 import { API_BASE } from '../lib/api';
@@ -10,37 +10,17 @@ export default function ResetOtpPassword() {
   const isAr = i18n.language === 'ar';
   const navigate = useNavigate();
   const location = useLocation();
-  const { token } = useParams(); // OTP token from URL if coming from request-otp with token
   const email = String(location.state?.email || '').trim().toLowerCase();
 
   const [loading, setLoading] = useState(false);
-  const [otp, setOtp] = useState('');
   const [otpParts, setOtpParts] = useState(['', '', '', '', '', '']);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
   const [verified, setVerified] = useState(false);
-  const [resendDisabled, setResendDisabled] = useState(false);
-  const [resendCooldown, setResendCooldown] = useState(0);
-
-  // Countdown for resend
-  useEffect(() => {
-    if (resendCooldown > 0) {
-      const interval = setInterval(() => {
-        setResendCooldown(prev => prev - 1);
-        if (prev <= 1) {
-          clearInterval(interval);
-          setResendCooldown(0);
-          setResendDisabled(false);
-        }
-      }, 1000);
-      return () => clearInterval(interval);
-    }
-  }, [resendCooldown]);
 
   // Auto-focus next input on input change
   const inputs = useRef(null);
 
-  const handleInputChange = (index, value) => {
+  const handleInputChange = (index) => {
     const nextIndex = index + 1;
     if (nextIndex < 6) {
       setOtpParts(prev => {
@@ -78,6 +58,10 @@ export default function ResetOtpPassword() {
       setError(t('auth.invalidOtp'));
       return;
     }
+    if (!email) {
+      setError(t('auth.emailRequired'));
+      return;
+    }
 
     setError('');
     setLoading(true);
@@ -87,43 +71,29 @@ export default function ResetOtpPassword() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ otp: code }),
+        body: JSON.stringify({ otp: code, email }),
       });
       const data = await result.json();
       setLoading(false);
       if (result.ok) {
+        if (!data.resetToken) {
+          setError(t('auth.resetFailed'));
+          return;
+        }
         setVerified(true);
         setTimeout(() => {
-          navigate('/new-password', { replace: true });
+          navigate('/new-password', {
+            replace: true,
+            state: { resetToken: data.resetToken },
+          });
         }, 2000);
       } else {
         setError(data.message || t('auth.invalidOtp'));
         setVerified(false);
-        // Increment attempts
-        await fetch(`${API_BASE}/auth/increment-otp-attempts`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
-        });
       }
-    } catch (err) {
+    } catch {
       setLoading(false);
       setError(t('auth.networkError'));
-    }
-  };
-
-  const resendOtp = async () => {
-    setResendDisabled(true);
-    setResendCooldown(300); // 5 minutes countdown
-    // Call the resend endpoint
-    try {
-      await fetch(`${API_BASE}/auth/resend-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-    } catch (err) {
-      // ignore
     }
   };
 
@@ -152,12 +122,6 @@ export default function ResetOtpPassword() {
                 </div>
               )}
 
-              {success && (
-                <div role="alert" className="mb-4 p-3 rounded-lg bg-positive-soft text-positive-ink text-sm">
-                  {isAr ? 'تم التحقق successfully' : 'Verification successful'}
-                </div>
-              )}
-
               <div className="grid grid-cols-6 gap-2">
                 {Array.from({ length: 6 }, (_, i) => (
                   <input
@@ -173,7 +137,7 @@ export default function ResetOtpPassword() {
                         parts[i] = value;
                         return parts;
                       });
-                      handleInputChange(i, value);
+                      handleInputChange(i);
                       if (value.length === 1 && i < 5) {
                         handleKeyDown({ key: 'ArrowRight', target: { value } }, i);
                       }
@@ -187,21 +151,9 @@ export default function ResetOtpPassword() {
                 ))}
               </div>
 
-              <button type="submit" disabled={loading || resendDisabled} className="btn w-full">
-                {loading ? t('auth.resending') : resendDisabled ? `جاري العد التنازلي ${resendCooldown} ثانية` : t('auth.verifyOtp')}
+              <button type="submit" disabled={loading} className="btn w-full">
+                {loading ? t('auth.verifying') : t('auth.verifyOtp')}
               </button>
-
-              {resendDisabled && (
-                <p className="text-center text-sm text-ink-soft">
-                  {isAr ? 'يمكنك إعادة الطلب بعد {cooldown} ثانية' : `Resend OTP in {cooldown} seconds`}
-                </p>
-              )}
-
-              {token && (
-                <p className="text-center text-sm text-ink-soft">
-                  {isAr ? 'رقم الرمز من بريدك الإلكتروني' : 'OTP from your email'}
-                </p>
-              )}
             </form>
           )}
         </div>

@@ -149,6 +149,8 @@ export default function useStudentProgress(courses) {
 
     return {
       remote,
+      loginDates: Array.isArray(remote?.loginDates) ? remote.loginDates : [],
+      events: Array.isArray(remote?.events) ? remote.events : [],
       courseStats,
       completedStepIds,
       totals,

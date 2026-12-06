@@ -3,7 +3,26 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const path = require('path');
 
-dotenv.config();
+// Always load server/.env regardless of the directory the process is started from.
+dotenv.config({ path: path.join(__dirname, '.env') });
+
+const requiredEnvVars = ['MONGO_URI', 'JWT_SECRET'];
+const missingEnvVars = requiredEnvVars.filter((key) => !process.env[key]?.trim());
+
+if (missingEnvVars.length > 0) {
+  console.error(`Missing required environment variable(s): ${missingEnvVars.join(', ')}`);
+  console.error('Create server/.env from server/.env.example and fill in the required values.');
+  process.exit(1);
+}
+
+const emailEnvConfigured = ['EMAIL_USER', 'EMAIL_PASS'].every((key) =>
+  Boolean(process.env[key]?.trim())
+);
+if (!emailEnvConfigured) {
+  console.warn(
+    'Email delivery is not fully configured (EMAIL_USER / EMAIL_PASS). Registration and password-reset emails will fail.'
+  );
+}
 
 const connectDB = require('./config/db.js');
 const authRoutes = require('./routes/authRoutes.js');
