@@ -358,6 +358,37 @@ html.dark .dash-cta:hover {
   }
 }
 
+/* ---------- Lower-section cards (Daily Challenge / Activity /
+   Certificates / Achievement) — one consistent card system ---------- */
+
+.dash-lower-card {
+  border: 1px solid var(--palette-line);
+  border-radius: 1.25rem;
+  background: var(--palette-surface);
+  padding: 1.4rem;
+  box-shadow: 0 1px 2px rgba(24, 18, 43, 0.04), 0 18px 44px -34px rgba(24, 18, 43, 0.35);
+  min-width: 0;
+}
+
+html.dark .dash-lower-card {
+  background: linear-gradient(155deg, #443C68 0%, #393053 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 22px 50px -36px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(191, 162, 219, 0.1);
+}
+
+/* Compact variant for the achievement card tucked under the Daily
+   Challenge in the left column. */
+.dash-lower-card--compact {
+  padding: 1.15rem 1.25rem;
+}
+
+@media (max-width: 640px) {
+  .dash-lower-card {
+    padding: 1.15rem;
+    border-radius: 1rem;
+  }
+}
+
 /* ---------- Flat sections (dividers instead of nested cards) ---------- */
 
 .dash-flat {
@@ -380,10 +411,18 @@ html.dark .dash-cta:hover {
   align-items: flex-start;
   gap: 0.5rem;
   border-top: 1px solid var(--palette-line);
-  padding-top: 1rem;
-  font-size: 0.72rem;
+  padding-top: 0.9rem;
+  font-size: 0.7rem;
   line-height: 1.65;
   color: var(--palette-ink-soft);
+  opacity: 0.85;
+}
+
+@media (max-width: 640px) {
+  .dash-disclaimer {
+    justify-content: center;
+    text-align: center;
+  }
 }
 
 /* ---------- Current learning (horizontal featured course) ---------- */

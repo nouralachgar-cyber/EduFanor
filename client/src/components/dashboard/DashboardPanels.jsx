@@ -403,14 +403,14 @@ export function RecentActivity({ events = [], courses = [], isAr, t }) {
   const locale = isAr ? 'ar-EG-u-nu-latn' : 'en-US';
 
   return (
-    <section className="dash-flat" aria-label={t('dashboard.recentActivityTitle')}>
+    <section className="dash-lower-card" aria-label={t('dashboard.recentActivityTitle')}>
       <div className="flex items-center gap-2">
         <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
         <h2 className="text-sm font-extrabold text-ink">{t('dashboard.recentActivityTitle')}</h2>
       </div>
 
       {recent.length === 0 ? (
-        <p className="mt-4 border border-dashed border-line p-4 text-xs leading-relaxed text-ink-soft">
+        <p className="mt-4 rounded-xl border border-dashed border-line bg-surface-2/40 p-4 text-xs leading-relaxed text-ink-soft">
           {t('dashboard.noRecentActivity')}
         </p>
       ) : (
@@ -513,7 +513,7 @@ export function DailyChallenge({ isAr, t, courses = [] }) {
   };
 
   return (
-    <section className="dash-flat lg:col-span-7">
+    <section className="dash-lower-card">
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-caution-soft text-caution-ink" aria-hidden="true">
           <Target className="h-5 w-5" />
@@ -543,20 +543,28 @@ export function DailyChallenge({ isAr, t, courses = [] }) {
               onClick={() => choose(index)}
               disabled={revealed}
               aria-pressed={isSelected}
-              className={`w-full rounded-lg border px-3.5 py-2.5 text-start text-xs font-bold transition-all duration-200 active:scale-[0.99] disabled:cursor-default ${
+              className={`flex w-full items-center gap-2.5 rounded-xl border px-4 py-3 text-start text-xs font-bold transition-all duration-200 active:scale-[0.99] disabled:cursor-default ${
                 revealed && isRight
                   ? 'border-primary bg-positive-soft text-positive-ink'
                   : revealed && isSelected
                   ? 'border-line-strong bg-negative-soft text-negative-ink'
                   : revealed
-                  ? 'border-line text-ink-soft opacity-70'
-                  : 'border-line text-ink-soft hover:border-primary hover:bg-highlight'
+                  ? 'border-line text-ink-soft opacity-60'
+                  : 'border-line bg-surface-2/50 text-ink hover:border-primary/60 hover:bg-highlight'
               }`}
             >
-              <span className="me-2 inline-flex h-5 w-5 items-center justify-center rounded-full border border-current/30 text-[11px]">
+              <span
+                className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-extrabold ${
+                  revealed && isRight
+                    ? 'border-transparent bg-primary text-on-primary'
+                    : revealed && isSelected
+                    ? 'border-line-strong bg-negative-soft text-negative-ink'
+                    : 'border-line-strong/60 text-ink-soft'
+                }`}
+              >
                 {index + 1}
               </span>
-              {option}
+              <span className="min-w-0 flex-1">{option}</span>
             </button>
           );
         })}
@@ -564,7 +572,7 @@ export function DailyChallenge({ isAr, t, courses = [] }) {
 
       {answered !== null && (
         <div
-          className={`mt-4 space-y-3 rounded-lg border p-4 ${
+          className={`mt-4 space-y-3 rounded-xl border p-4 ${
             isCorrect
               ? 'border-primary/40 bg-positive-soft text-positive-ink'
               : 'border-line-strong/30 bg-negative-soft text-negative-ink'
@@ -629,7 +637,7 @@ export function DailyChallenge({ isAr, t, courses = [] }) {
 
 export function CertificatesPanel({ certificates, isAr, t, arrowClass }) {
   return (
-    <section className="dash-flat flex flex-col">
+    <section className="dash-lower-card flex flex-col">
       <div className="flex items-center gap-2">
         <Award className="h-4 w-4 text-primary" aria-hidden="true" />
         <h2 className="text-sm font-extrabold text-ink">

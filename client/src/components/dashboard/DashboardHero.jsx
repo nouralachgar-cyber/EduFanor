@@ -68,7 +68,7 @@ export default function DashboardHero({
         <div className="dash-hero-main">
           <span className="dash-eyebrow">
             <span className="dash-eyebrow-dot" aria-hidden="true" />
-            {isAr ? 'مرحباً بعودتك' : 'Welcome back'}
+            {isAr ? 'مرحبًا' : 'Welcome'}
           </span>
 
           <h1 className="dash-display dash-hero-title">

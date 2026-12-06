@@ -165,8 +165,21 @@ export default function Dashboard() {
         />
 
         <div className="grid grid-cols-1 items-start gap-x-8 gap-y-6 lg:grid-cols-12">
-          <DailyChallenge isAr={isAr} t={t} courses={courseList} />
-          <div className="flex flex-col gap-8 lg:col-span-5">
+          <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
+            <DailyChallenge isAr={isAr} t={t} courses={courseList} />
+            {user?.role === 'student' && getStoredToken() && (
+              <AchievementPanel
+                achievement={achievementData?.achievement}
+                progress={achievementData?.progress}
+                studentName={achievementData?.studentName || user?.name || ''}
+                newlyCreated={achievementData?.newlyCreated}
+                celebrateOnLoad={Boolean(location.state?.celebrateAchievement)}
+                loading={achievementLoading}
+                error={achievementError}
+              />
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-6 lg:col-span-5">
             <RecentActivity events={events} courses={courseList} isAr={isAr} t={t} />
             <CertificatesPanel
               certificates={certificates}
@@ -176,18 +189,6 @@ export default function Dashboard() {
             />
           </div>
         </div>
-
-        {user?.role === 'student' && getStoredToken() && (
-          <AchievementPanel
-            achievement={achievementData?.achievement}
-            progress={achievementData?.progress}
-            studentName={achievementData?.studentName || user?.name || ''}
-            newlyCreated={achievementData?.newlyCreated}
-            celebrateOnLoad={Boolean(location.state?.celebrateAchievement)}
-            loading={achievementLoading}
-            error={achievementError}
-          />
-        )}
 
         <p className="dash-disclaimer">
           <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />

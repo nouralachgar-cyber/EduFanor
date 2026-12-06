@@ -34,7 +34,7 @@ export default function AchievementPanel({
 
   return (
     <>
-      <section className="dash-flat space-y-5" aria-labelledby="achievement-panel-title">
+      <section className="dash-lower-card dash-lower-card--compact space-y-4" aria-labelledby="achievement-panel-title">
         <header className="flex items-start gap-3">
           <span className="icon-box h-10 w-10 bg-primary/15 text-lavender">
             <Award className="h-5 w-5" />
@@ -56,15 +56,15 @@ export default function AchievementPanel({
             role="status"
           />
         ) : achievement ? (
-          <div className="grid gap-5 lg:grid-cols-12 lg:items-center">
-            <div className="overflow-hidden rounded-xl border border-line bg-surface lg:col-span-8">
+          <div className="grid gap-5 xl:grid-cols-12 xl:items-center">
+            <div className="overflow-hidden rounded-xl border border-line bg-surface xl:col-span-8">
               <AchievementGraphic
                 svgRef={svgRef}
                 name={studentName}
                 completedAt={achievement.completedAt}
               />
             </div>
-            <div className="space-y-3 lg:col-span-4">
+            <div className="space-y-3 xl:col-span-4">
               <span className="chip bg-positive-soft text-positive-ink">
                 <Sparkles className="h-3 w-3" />
                 {t('achievement.completedStatus')}
@@ -91,7 +91,7 @@ export default function AchievementPanel({
             {t('achievement.loadError')}
           </p>
         ) : (
-          <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 rounded-xl bg-surface-2 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-2">
               <p className="text-sm font-bold text-ink">{t('achievement.progressTitle')}</p>
               <p className="text-xs leading-relaxed text-ink-muted">

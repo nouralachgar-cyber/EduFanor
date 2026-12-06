@@ -327,7 +327,7 @@ auth: {
       },
       dashboard: {
         badge: "رحلتك التعليمية",
-        welcomeBack: "مرحباً بعودتك،",
+        welcomeBack: "مرحبًا،",
         studentName: "طالب أكاديمي",
         welcomeSubtitle: "واصل رحلة التعلّم واكتسب الثقة اللازمة للتصرف في حالات الطوارئ.",
         continueBtn: "واصل التعلّم",
@@ -922,7 +922,7 @@ auth: {
       },
       dashboard: {
         badge: "Your Learning Journey",
-        welcomeBack: "Welcome back,",
+        welcomeBack: "Welcome,",
         studentName: "Academic Student",
         welcomeSubtitle: "Continue your learning journey and build the confidence to respond to emergencies.",
         continueBtn: "Continue Learning",
