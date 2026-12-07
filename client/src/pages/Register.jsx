@@ -48,6 +48,8 @@ export default function Register() {
           pendingUserId: result.data.pendingUserId,
           email: result.data.email,
           emailDelivered: result.data.emailDelivered,
+          demoMode: result.data.demoMode,
+          demoOtp: result.data.demoOtp,
         }
       });
       return;
@@ -111,7 +113,7 @@ export default function Register() {
               className={`${styles['edufanor-signup-input']} ${styles['edufanor-signup-input-password']}`}
               type={showPassword ? 'text' : 'password'}
               required
-              minLength={6}
+              minLength={8}
               autoComplete="new-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}

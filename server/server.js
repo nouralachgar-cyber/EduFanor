@@ -25,6 +25,19 @@ if (!emailEnvConfigured) {
   );
 }
 
+const demoModeRequested = String(process.env.DEMO_MODE || '').trim().toLowerCase() === 'true';
+if (demoModeRequested) {
+  if (process.env.NODE_ENV === 'production') {
+    console.warn(
+      'DEMO_MODE is ignored because NODE_ENV=production. Real email delivery is required in production.'
+    );
+  } else {
+    console.warn(
+      'DEMO_MODE is enabled: verification OTP codes are shown on the page instead of being emailed. Local demos only.'
+    );
+  }
+}
+
 const connectDB = require('./config/db.js');
 const authRoutes = require('./routes/authRoutes.js');
 const courseRoutes = require('./routes/courseRoutes.js');

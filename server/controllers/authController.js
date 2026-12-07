@@ -83,6 +83,17 @@ const canFallBackToDevOtp = () =>
   process.env.NODE_ENV !== 'production' &&
   (!isEmailConfigured() || process.env.DEV_OTP_LOG === 'true');
 
+// Presentation-only demo mode. It is opt-in via DEMO_MODE=true and is
+// hard-disabled in production. It never bypasses verification: the OTP is
+// still generated, hashed, stored with an expiry, rate-limited, checked
+// server-side and consumed after a successful verification. The only
+// difference is that the code is returned to the client instead of being
+// emailed, so a live demo does not depend on SMTP/Gmail delivery.
+const isDemoMode = () => {
+  if (process.env.NODE_ENV === 'production') return false;
+  return String(process.env.DEMO_MODE || '').trim().toLowerCase() === 'true';
+};
+
 const recordFailedOtpAttempt = async (email) => {
   if (!email) return;
 
@@ -183,9 +194,12 @@ const registerUser = async (req, res) => {
       });
     }
 
-    const userExists = await User.findOne({ email: cleanEmail });
-    if (userExists) {
-      return res.status(400).json({ message: 'هذا البريد الإلكتروني مستخدم بالفعل' });
+    const existingUser = await User.findOne({ email: cleanEmail });
+    if (existingUser && (existingUser.isEmailVerified || existingUser.role !== 'student')) {
+      return res.status(400).json({
+        message: 'هذا البريد الإلكتروني مستخدم بالفعل',
+        code: 'EMAIL_IN_USE',
+      });
     }
 
     // Generate a cryptographically secure 6-digit OTP
@@ -199,55 +213,86 @@ const registerUser = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, salt);
 
     // Create pending registration - status is 'active' but account is locked until OTP verification
-    // isEmailVerified is explicitly set to false; new users must complete OTP verification
-    const user = await User.create({
-      name: String(name).trim(),
-      email: cleanEmail,
-      password: hashedPassword,
-      role: 'student',
-      status: 'active', // active but verificationCode blocks login until OTP verified
-      isEmailVerified: false, // explicitly unverified until OTP verification
-      verificationCode: otpHash,
-      verificationCodeExpires: Date.now() + 10 * 60 * 1000, // 10 minutes
-      verificationAttempts: 0,
-    });
+    // isEmailVerified is explicitly set to false; new users must complete OTP verification.
+    // A previous signup with the same address that never finished verification is
+    // refreshed (credentials + new code) instead of being rejected as "already used".
+    let user;
+    let createdUser = false;
+    if (existingUser) {
+      existingUser.name = String(name).trim();
+      existingUser.password = hashedPassword;
+      existingUser.status = 'active';
+      existingUser.isEmailVerified = false;
+      existingUser.verificationCode = otpHash;
+      existingUser.verificationCodeExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
+      existingUser.verificationAttempts = 0;
+      user = await existingUser.save();
+    } else {
+      user = await User.create({
+        name: String(name).trim(),
+        email: cleanEmail,
+        password: hashedPassword,
+        role: 'student',
+        status: 'active', // active but verificationCode blocks login until OTP verified
+        isEmailVerified: false, // explicitly unverified until OTP verification
+        verificationCode: otpHash,
+        verificationCodeExpires: Date.now() + 10 * 60 * 1000, // 10 minutes
+        verificationAttempts: 0,
+      });
+      createdUser = true;
+    }
 
     // Send OTP email. In local development an invalid SMTP configuration must
     // not make signup impossible; the code is printed to the server console
     // instead when DEV_OTP_LOG=true.
+    const demo = isDemoMode();
     let emailDelivered = true;
-    try {
-      await sendEmailVerificationEmail(user.email, otp);
-    } catch (emailError) {
-      console.error(
-        `Registration email failed (${emailError.code || 'EMAIL_ERROR'}): ${emailError.message}`
-      );
-      if (!canFallBackToDevOtp()) {
-        console.error(
-          'Check SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS (or EMAIL_HOST/EMAIL_PORT/EMAIL_USER/EMAIL_PASS) and EMAIL_FROM in server/.env.'
-        );
-        await User.deleteOne({ _id: user._id });
-        return res.status(503).json({
-          message:
-            'We could not send the verification email. Please try again later or contact support.',
-          code: 'EMAIL_SEND_FAILED',
-        });
-      }
+    if (demo) {
+      // Demo mode: skip SMTP entirely and hand the code back to the page.
+      // The code is never logged, and verification still uses the stored hash.
       emailDelivered = false;
-      // logDevOtp only prints when DEV_OTP_LOG=true; the automatic fallback for
-      // an unconfigured SMTP setup must print the code regardless.
-      console.warn(`[dev] Email delivery unavailable. Verification OTP for ${cleanEmail}: ${otp}`);
+      console.log(
+        `[demo] Email delivery simulated for ${cleanEmail}. The OTP is shown on the verification page only.`
+      );
+    } else {
+      try {
+        await sendEmailVerificationEmail(user.email, otp);
+      } catch (emailError) {
+        console.error(
+          `Registration email failed (${emailError.code || 'EMAIL_ERROR'}): ${emailError.message}`
+        );
+        if (!canFallBackToDevOtp()) {
+          console.error(
+            'Check SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS (or EMAIL_HOST/EMAIL_PORT/EMAIL_USER/EMAIL_PASS) and EMAIL_FROM in server/.env.'
+          );
+          // Only roll back an account created by this request; never delete an
+          // existing (unverified) account the student is retrying.
+          if (createdUser) await User.deleteOne({ _id: user._id });
+          return res.status(503).json({
+            message:
+              'We could not send the verification email. Please try again later or contact support.',
+            code: 'EMAIL_SEND_FAILED',
+          });
+        }
+        emailDelivered = false;
+        // logDevOtp only prints when DEV_OTP_LOG=true; the automatic fallback for
+        // an unconfigured SMTP setup must print the code regardless.
+        console.warn(`[dev] Email delivery unavailable. Verification OTP for ${cleanEmail}: ${otp}`);
+      }
     }
 
     // Return pending registration response - do NOT create active account yet
     res.status(200).json({
-      message: emailDelivered
-        ? 'A verification code has been sent to your email address. Please check your inbox and enter the 6-digit code to complete your registration.'
-        : 'Email delivery is unavailable. Check the server console for the verification code.',
+      message: demo
+        ? 'Demo mode: email delivery is simulated. Use the code shown on the verification page.'
+        : emailDelivered
+          ? 'A verification code has been sent to your email address. Please check your inbox and enter the 6-digit code to complete your registration.'
+          : 'Email delivery is unavailable. Check the server console for the verification code.',
       code: 'PENDING_REGISTRATION',
       pendingUserId: user._id,
       email: cleanEmail,
       emailDelivered,
+      ...(demo ? { demoMode: true, demoOtp: otp } : {}),
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error: ' + error.message, code: 'SERVER_ERROR' });
@@ -621,16 +666,45 @@ const resendOtp = async (req, res) => {
     await user.save({ validateBeforeSave: false });
     recordOtpAttempt(otpKey);
 
-    // Send OTP email
-    try {
-      await sendOtpEmail(user.email, otp);
-    } catch (emailError) {
-      // Keep the response generic, but make the failure visible to operators.
-      console.error('OTP email failed:', emailError.message);
-      logDevOtp(user.email, otp);
+    // Send OTP email. Unverified accounts get the verification template;
+    // verified accounts get the password-recovery one.
+    // Demo mode only applies to the email-verification flow.
+    const demo = isDemoMode() && !user.isEmailVerified;
+    let emailDelivered = true;
+    if (demo) {
+      emailDelivered = false;
+      console.log(
+        `[demo] Email delivery simulated for ${user.email}. The OTP is shown on the verification page only.`
+      );
+    } else {
+      try {
+        if (user.isEmailVerified) {
+          await sendOtpEmail(user.email, otp);
+        } else {
+          await sendEmailVerificationEmail(user.email, otp);
+        }
+      } catch (emailError) {
+        console.error(
+          `OTP email failed (${emailError.code || 'EMAIL_ERROR'}): ${emailError.message}`
+        );
+        // Never claim a resend succeeded when nothing was sent.
+        if (!canFallBackToDevOtp()) {
+          return res.status(503).json({
+            message: 'We could not send the verification email. Please try again later or contact support.',
+            code: 'EMAIL_SEND_FAILED',
+          });
+        }
+        emailDelivered = false;
+        console.warn(`[dev] Email delivery unavailable. Verification OTP for ${user.email}: ${otp}`);
+      }
     }
 
-    res.status(200).json({ message: 'If an account with this email exists, an OTP has been sent.', code: 'OTP_SENT' });
+    res.status(200).json({
+      message: 'If an account with this email exists, an OTP has been sent.',
+      code: 'OTP_SENT',
+      emailDelivered,
+      ...(demo ? { demoMode: true, demoOtp: otp } : {}),
+    });
   } catch (error) {
     res.status(500).json({ message: 'Server error: ' + error.message, code: 'SERVER_ERROR' });
   }

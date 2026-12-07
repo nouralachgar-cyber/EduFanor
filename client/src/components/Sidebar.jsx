@@ -50,19 +50,19 @@ export default function Sidebar() {
   ];
 
   const linkClass = ({ isActive }) =>
-    `group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-bold transition-all duration-200 active:scale-[0.99] ${
+    `group relative flex items-center gap-3! rounded-xl px-3.5! py-3! text-sm! font-semibold transition-all duration-200 active:scale-[0.99] ${
       isActive
-        ? 'bg-primary text-on-primary shadow-sm before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-on-primary/70'
+        ? 'bg-primary font-bold text-on-primary shadow-sm before:absolute before:inset-y-2.5 before:start-0 before:w-1 before:rounded-full before:bg-on-primary/70'
         : 'text-ink-soft hover:bg-highlight hover:text-ink dark:text-ink-soft dark:hover:bg-highlight dark:hover:text-ink'
     }`;
 
   return (
     <aside className="student-sidebar mx-2 hidden w-64 shrink-0 flex-col pt-4 text-ink md:flex">
-      <div className="student-sidebar-panel flex flex-col gap-5 p-3.5">
-        <div className="space-y-5">
+      <div className="student-sidebar-panel flex flex-col gap-6 p-4">
+        <div className="space-y-6">
           {groups.map((group) => (
-            <nav key={group.label} aria-label={group.label} className="space-y-1">
-              <p className="px-3.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
+            <nav key={group.label} aria-label={group.label} className="space-y-1.5">
+              <p className="px-3.5 pb-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
                 {group.label}
               </p>
               {group.links.map((link) => {
@@ -72,12 +72,13 @@ export default function Sidebar() {
                     {({ isActive }) => (
                       <>
                         <Icon
-                          className={`h-4 w-4 shrink-0 ${
+                          className={`h-[18px]! w-[18px]! shrink-0 ${
                             isActive ? 'text-on-primary' : 'text-ink-soft group-hover:text-primary'
                           }`}
+                          strokeWidth={1.9}
                           aria-hidden="true"
                         />
-                        <span>{link.name}</span>
+                        <span className="min-w-0 truncate">{link.name}</span>
                       </>
                     )}
                   </NavLink>
@@ -91,10 +92,10 @@ export default function Sidebar() {
           <div className="mt-auto">
             <Link
               to="/admin"
-              className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 text-[13px] font-bold text-ink transition-all duration-200 hover:border-line-strong hover:bg-highlight active:scale-[0.99]"
+              className="flex items-center gap-3! rounded-xl border border-line bg-surface-2 px-3.5! py-3! text-sm! font-semibold text-ink transition-all duration-200 hover:border-line-strong hover:bg-highlight active:scale-[0.99]"
             >
-              <ShieldCheck className="h-4 w-4 text-ink-soft" aria-hidden="true" />
-              <span>{isAr ? 'لوحة الإدارة' : 'Admin panel'}</span>
+              <ShieldCheck className="h-[18px]! w-[18px]! text-ink-soft" strokeWidth={1.9} aria-hidden="true" />
+              <span className="min-w-0 truncate">{isAr ? 'لوحة الإدارة' : 'Admin panel'}</span>
             </Link>
           </div>
         )}
