@@ -65,7 +65,8 @@ export default function useStudentProgress(courses) {
         return data;
       })
       .catch(() => {
-        setRemote(null);
+        // Keep the last known progress on a failed refresh instead of
+        // dropping the student's state to zero.
         return null;
       })
       .finally(() => setLoading(false));
@@ -105,7 +106,10 @@ export default function useStudentProgress(courses) {
       const remoteDone = stepIds.filter((id) => completedStepIds.has(id)).length;
       const remoteBySlug = remoteCourseCounts.get(course.id) || 0;
       const serverDone = Math.max(remoteDone, remoteBySlug);
-      const localCompleted = isCourseCompleted(course.id);
+      // Once the server has progress for this student it is authoritative;
+      // the browser-local flag is only a fallback (offline / signed out) so
+      // one student's completion never leaks into another's dashboard.
+      const localCompleted = isCourseCompleted(course.id) && !remoteProgress;
       const done = localCompleted ? total : Math.min(total, serverDone);
       const percent = total ? Math.round((done / total) * 100) : localCompleted ? 100 : 0;
       return {
@@ -147,12 +151,16 @@ export default function useStudentProgress(courses) {
       ])
     );
 
+    const currentLesson = remoteProgress?.currentLesson || null;
+
     return {
       remote,
       loginDates: Array.isArray(remote?.loginDates) ? remote.loginDates : [],
       events: Array.isArray(remote?.events) ? remote.events : [],
       courseStats,
       completedStepIds,
+      currentLessonId: currentLesson ? String(currentLesson._id || currentLesson) : '',
+      currentCourseKey: remoteProgress?.currentCourseKey || '',
       totals,
       totalCompleted,
       progressPercent,

@@ -26,6 +26,11 @@ const progressSchema = new mongoose.Schema({
     verified: { type: Boolean, default: false },
     attemptedAt: { type: Date, default: Date.now }
   }],
+  // Where the student left off, so the course viewer resumes accurately.
+  currentLesson: { type: mongoose.Schema.Types.ObjectId, ref: 'Lesson' },
+  currentCourse: { type: mongoose.Schema.Types.ObjectId, ref: 'Course' },
+  currentCourseKey: { type: String, trim: true },
+  lastAccessedAt: { type: Date },
   lastActive: { type: Date, default: Date.now }
 }, { timestamps: true });
 

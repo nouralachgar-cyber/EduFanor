@@ -61,13 +61,32 @@ const getOrCreateProgress = (userId) =>
     { new: true, upsert: true, setDefaultsOnInsert: true }
   );
 
+// A lesson finished by the student counts for sequencing whether it was
+// verified through /complete or recorded as a plain step completion.
+const completedLessonIdSet = (progress) =>
+  new Set(
+    [...(progress?.completedLessons || []), ...(progress?.verifiedCompletedLessons || [])].map(String)
+  );
+
+// Remember where the student left off (course + lesson position).
+const rememberPosition = (progress, lesson) => {
+  const now = new Date();
+  progress.currentLesson = lesson._id;
+  progress.currentCourse = lesson.course._id;
+  progress.currentCourseKey = lesson.course.slug;
+  progress.lastAccessedAt = now;
+  progress.lastActive = now;
+};
+
 const startLesson = async (req, res) => {
   try {
     const lesson = await getPublishedLesson(req.params.lessonId);
     if (!lesson) return res.status(404).json({ message: 'Published lesson not found', code: 'LESSON_NOT_FOUND' });
 
-    const progress = await Progress.findOne({ user: req.user._id }).select('verifiedCompletedLessons');
-    const completedIds = new Set((progress?.verifiedCompletedLessons || []).map(String));
+    const progress = await Progress.findOne({ user: req.user._id }).select(
+      'completedLessons verifiedCompletedLessons'
+    );
+    const completedIds = completedLessonIdSet(progress);
     const earlierLessonIds = await getEarlierPublishedLessons(lesson);
     if (earlierLessonIds === null) {
       return res.status(404).json({ message: 'Published lesson not found', code: 'LESSON_NOT_FOUND' });
@@ -86,9 +105,13 @@ const startLesson = async (req, res) => {
     if (!alreadyStarted) {
       updatedProgress.lessonStarts.push({ lesson: lesson._id, startedAt: new Date() });
     }
-    updatedProgress.lastActive = new Date();
+    rememberPosition(updatedProgress, lesson);
     await updatedProgress.save();
-    return res.json({ started: true });
+    return res.json({
+      started: true,
+      currentLesson: String(lesson._id),
+      currentCourseKey: lesson.course.slug
+    });
   } catch (error) {
     return res.status(500).json({ message: 'Unable to start lesson: ' + error.message });
   }
@@ -111,7 +134,7 @@ const completeLesson = async (req, res) => {
     if (earlierLessonIds === null) {
       return res.status(404).json({ message: 'Published lesson not found', code: 'LESSON_NOT_FOUND' });
     }
-    const completedIds = new Set((progress.verifiedCompletedLessons || []).map(String));
+    const completedIds = completedLessonIdSet(progress);
     if (earlierLessonIds.some((id) => !completedIds.has(String(id)))) {
       return res.status(409).json({
         message: 'Complete earlier lessons in this course first.',
@@ -138,7 +161,7 @@ const completeLesson = async (req, res) => {
     const alreadyCompleted = completedIds.has(String(lesson._id));
     progress.verifiedCompletedLessons.addToSet(lesson._id);
     progress.completedLessons.addToSet(lesson._id);
-    progress.lastActive = new Date();
+    rememberPosition(progress, lesson);
     await progress.save();
 
     if (!alreadyCompleted) {
@@ -182,6 +205,60 @@ const completeLesson = async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({ message: 'Unable to complete lesson: ' + error.message });
+  }
+};
+
+// Records that the student finished a step and moved on. This is the
+// progression record used by Next Step, so it does not require a passed
+// assessment: a submitted quiz always lets the student continue. Verified
+// completion (/complete) and certificate eligibility keep their own rules.
+const completeLessonStep = async (req, res) => {
+  try {
+    const lesson = await getPublishedLesson(req.params.lessonId);
+    if (!lesson) return res.status(404).json({ message: 'Published lesson not found', code: 'LESSON_NOT_FOUND' });
+
+    const progress = await Progress.findOne({ user: req.user._id });
+    if (!progress?.lessonStarts.some((entry) => String(entry.lesson) === String(lesson._id))) {
+      return res.status(409).json({
+        message: 'Start this lesson before completing it.',
+        code: 'LESSON_NOT_STARTED'
+      });
+    }
+
+    const earlierLessonIds = await getEarlierPublishedLessons(lesson);
+    if (earlierLessonIds === null) {
+      return res.status(404).json({ message: 'Published lesson not found', code: 'LESSON_NOT_FOUND' });
+    }
+    const completedIds = completedLessonIdSet(progress);
+    if (earlierLessonIds.some((id) => !completedIds.has(String(id)))) {
+      return res.status(409).json({
+        message: 'Complete earlier lessons in this course first.',
+        code: 'PREVIOUS_LESSONS_REQUIRED'
+      });
+    }
+
+    const alreadyRecorded = completedIds.has(String(lesson._id));
+    progress.completedLessons.addToSet(lesson._id);
+    rememberPosition(progress, lesson);
+    await progress.save();
+
+    if (!alreadyRecorded) {
+      await ActivityEvent.create({
+        user: req.user._id,
+        type: 'lesson_complete',
+        courseKey: lesson.course.slug,
+        lesson: lesson._id,
+        occurredAt: new Date()
+      });
+    }
+
+    return res.json({
+      completed: true,
+      lessonId: String(lesson._id),
+      currentCourseKey: lesson.course.slug
+    });
+  } catch (error) {
+    return res.status(500).json({ message: 'Unable to complete lesson step: ' + error.message });
   }
 };
 
@@ -276,4 +353,4 @@ const recordDailyLogin = async (req, res) => {
   }
 };
 
-module.exports = { getMyProgress, recordDailyLogin, startLesson, completeLesson, recordEvent };
+module.exports = { getMyProgress, recordDailyLogin, startLesson, completeLesson, completeLessonStep, recordEvent };

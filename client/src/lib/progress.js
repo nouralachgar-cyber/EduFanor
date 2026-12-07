@@ -61,6 +61,16 @@ export function completeVerifiedLesson(lessonId) {
   });
 }
 
+// Records a finished step and advances the saved course position. Used by
+// Next Step, which is not blocked by an assessment score.
+export function completeLessonStep(lessonId) {
+  if (!lessonId) return Promise.reject(new Error('A published lesson ID is required.'));
+  return apiRequest(`/progress/lessons/${encodeURIComponent(lessonId)}/step-complete`, {
+    method: 'POST',
+    auth: true,
+  });
+}
+
 export function markCourseCompleted(courseId) {
   if (!courseId) return;
   try {

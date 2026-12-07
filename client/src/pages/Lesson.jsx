@@ -23,7 +23,7 @@ import AiLessonTools, { stepContentText } from '../components/ai/AiLessonTools';
 import { useCatalog } from '../context/CatalogContext';
 import useStudentProgress from '../hooks/useStudentProgress';
 import { getStoredToken } from '../lib/api';
-import { completeVerifiedLesson, isCourseCompleted, markCourseCompleted, recordActivity, recordCourseStart, saveQuizResult, startVerifiedLesson } from '../lib/progress';
+import { completeLessonStep, completeVerifiedLesson, isCourseCompleted, markCourseCompleted, recordActivity, recordCourseStart, saveQuizResult, startVerifiedLesson } from '../lib/progress';
 import { apiRequest } from '../lib/api';
 import { buildQuizReview, localizeQuizText, summarizeQuizReview } from '../lib/quizFeedback';
 import { emitTifaEvent, TIFA_EVENTS } from '../lib/tifaState';
@@ -41,7 +41,9 @@ export default function Lesson() {
   const [toastType, setToastType] = useState('success');
   const [completionPending, setCompletionPending] = useState(false);
   const [assessmentRequired, setAssessmentRequired] = useState('');
-  const [completed, setCompleted] = useState(() => isCourseCompleted(courseId));
+  const [completed, setCompleted] = useState(
+    () => !getStoredToken() && isCourseCompleted(courseId)
+  );
   const [showQuiz, setShowQuiz] = useState(false);
   const [quiz, setQuiz] = useState(null);
   const [quizLoadError, setQuizLoadError] = useState('');
@@ -53,15 +55,21 @@ export default function Lesson() {
   const [nextLessonId, setNextLessonId] = useState('');
   const [showCourseCompletion, setShowCourseCompletion] = useState(false);
   const [showNextLesson, setShowNextLesson] = useState(false);
+  // True once the saved position/progress has been applied, so opening a
+  // lesson never overwrites the stored position before it is restored.
+  const [resumeReady, setResumeReady] = useState(false);
 
   const isAr = i18n.language === 'ar';
 
   const { courses } = useCatalog();
   const courseList = Array.isArray(courses) ? courses : [];
   const course = courseList.find((item) => item.id === courseId) || courseList[0];
-  const { completedStepIds, loading: progressLoading, refresh: refreshProgress } = useStudentProgress(courseList);
+  const { completedStepIds, currentLessonId, loading: progressLoading, refresh: refreshProgress } = useStudentProgress(courseList);
   const resumedCourseRef = useRef('');
   const quizCardRef = useRef(null);
+  // Prevents two Next/Finish chains from running at once (a second click
+  // while the step is still being saved would otherwise clobber quiz state).
+  const stepActionRef = useRef(false);
 
   const steps = useMemo(() => course?.steps || [], [course]);
   const activeStep = steps[currentStep] || steps[0];
@@ -152,7 +160,8 @@ export default function Lesson() {
     setNextLessonId('');
     setShowCourseCompletion(false);
     setShowNextLesson(false);
-    setCompleted(isCourseCompleted(courseId));
+    setResumeReady(false);
+    setCompleted(!getStoredToken() && isCourseCompleted(courseId));
   }, [courseId]);
 
   // Unlock and resume from the first unfinished lesson once real progress loads.
@@ -166,13 +175,27 @@ export default function Lesson() {
 
     if (resumedCourseRef.current === courseId) return;
     resumedCourseRef.current = courseId;
+    // Signed in: the server decides whether the course is finished.
+    if (getStoredToken()) setCompleted(doneCount >= steps.length);
+
+    // Prefer the exact position the student left off at (saved on the
+    // server) as long as it is still unlocked; otherwise resume at the
+    // first unfinished step.
+    const positionIndex = currentLessonId
+      ? steps.findIndex((step) => String(step.id || step._id) === String(currentLessonId))
+      : -1;
     const firstIncomplete = steps.findIndex(
       (step) => !completedStepIds.has(String(step.id || step._id))
     );
-    if (firstIncomplete > 0 && firstIncomplete < steps.length) {
-      setCurrentStep(firstIncomplete);
-    }
-  }, [completed, completedStepIds, courseId, progressLoading, steps]);
+    const target =
+      positionIndex >= 0 && positionIndex <= unlocked
+        ? positionIndex
+        : firstIncomplete > 0 && firstIncomplete < steps.length
+          ? firstIncomplete
+          : 0;
+    if (target > 0) setCurrentStep(target);
+    setResumeReady(true);
+  }, [completed, completedStepIds, courseId, currentLessonId, progressLoading, steps]);
 
   // إعادة ضبط حالة الاختبار عند الانتقال لخطوة جديدة
   useEffect(() => {
@@ -196,7 +219,7 @@ export default function Lesson() {
   }, [showQuiz]);
 
   useEffect(() => {
-    if (!activeStep?.id || !getStoredToken()) return undefined;
+    if (!resumeReady || !activeStep?.id || !getStoredToken()) return undefined;
     let cancelled = false;
     startVerifiedLesson(activeStep.id).then(() => {
       // The lesson genuinely opened on the server.
@@ -213,7 +236,7 @@ export default function Lesson() {
     return () => {
       cancelled = true;
     };
-  }, [activeStep?.id, t]);
+  }, [activeStep?.id, resumeReady, t]);
 
   // Fetch quiz for the current lesson
   useEffect(() => {
@@ -471,30 +494,81 @@ export default function Lesson() {
     navigate('/dashboard');
   };
 
+  // Save the current step as completed so the sidebar, progress bar and
+  // dashboard reflect it. Returns false only when the save failed and the
+  // student should retry instead of moving on with lost progress.
+  const saveStepCompletion = async () => {
+    if (!activeStep?.id || !getStoredToken()) return true;
+    try {
+      await completeLessonStep(activeStep.id);
+      await refreshProgress();
+      return true;
+    } catch (error) {
+      const isNetworkError =
+        error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT' || error.status === 0;
+      setToastType('error');
+      setToastMsg(
+        isNetworkError
+          ? t('achievement.serverConnectionError')
+          : error.code === 'PREVIOUS_LESSONS_REQUIRED'
+            ? t('achievement.previousLessonRequired')
+            : t('achievement.lessonCompleteError')
+      );
+      return false;
+    }
+  };
+
+  // A passed assessment goes through the verified completion flow (which
+  // also feeds certificates); any other step is still recorded so the
+  // student can continue after submitting a quiz.
+  const persistStepCompletion = async () => {
+    if (quizSubmitted && quizResult?.score?.passed) {
+      const result = await completeActiveLesson();
+      if (!result) return false;
+      await refreshProgress();
+      return true;
+    }
+    return saveStepCompletion();
+  };
+
   // Next Step: if the fetched quiz is still unsubmitted, submit it and show
   // the grading feedback first. The student then uses Next Step again to move
   // on (correctness never blocks the move to the next lesson).
   const handleNextStep = async () => {
-    if (hasFetchedQuiz && !quizSubmitted) {
-      await handleQuizSubmit();
-      return;
+    if (stepActionRef.current) return;
+    stepActionRef.current = true;
+    try {
+      if (hasFetchedQuiz && !quizSubmitted) {
+        await handleQuizSubmit();
+        return;
+      }
+      const saved = await persistStepCompletion();
+      if (!saved) return;
+      navigateToNextLesson();
+    } finally {
+      stepActionRef.current = false;
     }
-    // A passed assessment verifies this lesson on the server so the next
-    // lesson can start immediately. A failed attempt still lets the student
-    // move on (the requirement above), but cannot verify completion.
-    if (quizSubmitted && quizResult?.score?.passed && activeStep?.id && getStoredToken()) {
-      await completeActiveLesson();
-    }
-    navigateToNextLesson();
   };
 
   // Finish (last step): same submit-first guard, then course completion.
   const handleFinishStep = async () => {
-    if (hasFetchedQuiz && !quizSubmitted) {
-      await handleQuizSubmit();
-      return;
+    if (stepActionRef.current) return;
+    stepActionRef.current = true;
+    try {
+      if (hasFetchedQuiz && !quizSubmitted) {
+        await handleQuizSubmit();
+        return;
+      }
+      // Record the final step even if the assessment was not passed; course
+      // completion itself still follows the verified rules.
+      if (!(quizSubmitted && quizResult?.score?.passed)) {
+        const saved = await saveStepCompletion();
+        if (!saved) return;
+      }
+      await handleCourseCompletion();
+    } finally {
+      stepActionRef.current = false;
     }
-    handleCourseCompletion();
   };
 
   return (

@@ -51,6 +51,7 @@ export default function Dashboard() {
     totals,
     totalCompleted,
     progressPercent,
+    currentCourseKey,
     bestPercent,
     hasQuizAttempt,
     loginDates,
@@ -117,8 +118,12 @@ export default function Dashboard() {
 
   const firstName = user?.name ? user.name.split(' ')[0] : t('dashboard.studentName');
 
+  // Continue where the student actually left off, falling back to the first
+  // unfinished course.
   const nextCourse =
-    courseStats.find((course) => !course.completed) || courseStats[0];
+    courseStats.find((course) => course.id === currentCourseKey && !course.completed) ||
+    courseStats.find((course) => !course.completed) ||
+    courseStats[0];
 
   const arrowClass = isAr
     ? 'transition-transform duration-200 group-hover:-translate-x-1'
