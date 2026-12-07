@@ -327,6 +327,12 @@ export const PieChart = p => (
 export const LineChart = p => (
   <I {...p}><path d="M3 3v18h18" /><path d="M7 15l4-5 3 3 5-6" /></I>
 );
+export const Keyboard = p => (
+  <I {...p}><rect x="2" y="6" width="20" height="12" rx="2.5" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" /></I>
+);
+export const Accessibility = p => (
+  <I {...p}><circle cx="12" cy="4.5" r="2" /><path d="M4 8.5l8 1.8 8-1.8" /><path d="M12 10.3V14M12 14l-3 7M12 14l3 7" /></I>
+);
 export const AwardIcon = Award;
 export { Image as ImageIcon, Settings as SettingsIcon, Table as TableIcon };
 export default { ShieldCheck, ShieldAlert, CheckCircle2, HeartPulse, BookOpen };
