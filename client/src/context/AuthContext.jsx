@@ -173,6 +173,8 @@ export const AuthProvider = ({ children }) => {
       const data = await apiRequest('/auth/register', {
         method: 'POST',
         body: { name, email: cleanEmail, password },
+        // SMTP delivery happens during registration; never leave the form waiting.
+        timeoutMs: 30000,
       });
 
       // Registration always requires OTP verification. Do not persist the

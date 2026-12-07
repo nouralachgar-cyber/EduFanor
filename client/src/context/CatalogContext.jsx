@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { apiRequest } from '../lib/api';
+import { apiRequest, resolveAssetUrl } from '../lib/api';
 import { toWesternDigits } from '../lib/format';
 
 export const CatalogContext = createContext({
@@ -31,7 +31,7 @@ function mapCourse(course, isAr) {
     level: levelLabels[course.difficulty]?.[lang] || course.difficulty || '',
     difficulty: course.difficulty,
     published: Boolean(course.published),
-    image: course.image,
+    image: resolveAssetUrl(course.image),
     steps: lessons
       .slice()
       .sort((a, b) => (a.order || 0) - (b.order || 0))
@@ -46,8 +46,8 @@ function mapCourse(course, isAr) {
         sourceRefs: lesson.sourceRefs || [],
         reviewStatus: lesson.reviewStatus,
         videoUrl: lesson.videoUrl,
-        images: lesson.images || [],
-        coverImage: lesson.coverImage,
+        images: (lesson.images || []).map(resolveAssetUrl),
+        coverImage: resolveAssetUrl(lesson.coverImage),
         estimatedMinutes: lesson.estimatedMinutes,
       })),
   };

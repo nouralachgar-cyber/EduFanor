@@ -8,29 +8,59 @@ const jwt = require('jsonwebtoken');
 // Nodemailer setup for sending emails
 const nodemailer = require('nodemailer');
 
-const createTransporter = () => {
-  const host = process.env.EMAIL_HOST || 'smtp.gmail.com';
-  const port = parseInt(process.env.EMAIL_PORT) || 587;
-  const user = process.env.EMAIL_USER || '';
-  const pass = process.env.EMAIL_PASS || '';
+// SMTP_* is the canonical configuration; the legacy EMAIL_* names are still
+// accepted so existing deployments keep working.
+const getSmtpConfig = () => {
+  const host = (process.env.SMTP_HOST || process.env.EMAIL_HOST || '').trim() || 'smtp.gmail.com';
+  const port = Number(process.env.SMTP_PORT || process.env.EMAIL_PORT) || 587;
+  const user = (process.env.SMTP_USER || process.env.EMAIL_USER || '').trim();
+  const pass = process.env.SMTP_PASS || process.env.EMAIL_PASS || '';
+  return { host, port, user, pass, secure: port === 465 };
+};
 
+const isEmailConfigured = () => {
+  const { user, pass } = getSmtpConfig();
+  return Boolean(user && pass);
+};
+
+const createTransporter = () => {
+  const { host, port, user, pass, secure } = getSmtpConfig();
   return nodemailer.createTransport({
     host,
     port,
-    secure: port === 465, // true for 465, false for other ports
-    auth: {
-      user,
-      pass,
-    },
+    secure, // true for 465, false for other ports
+    auth: user ? { user, pass } : undefined,
+    // Fail fast instead of leaving registration hanging on a dead SMTP host.
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
   });
 };
 
-const transporter = createTransporter();
+let transporter = null;
+const getTransporter = () => {
+  if (!transporter) transporter = createTransporter();
+  return transporter;
+};
+
+// Single entry point so every email path reports "not configured" clearly
+// instead of waiting for a connection to a nonexistent SMTP server.
+const sendMail = async (mailOptions) => {
+  if (!isEmailConfigured()) {
+    const error = new Error(
+      'SMTP is not configured. Set SMTP_USER/SMTP_PASS (or EMAIL_USER/EMAIL_PASS) in server/.env.'
+    );
+    error.code = 'EMAIL_NOT_CONFIGURED';
+    throw error;
+  }
+  return getTransporter().sendMail(mailOptions);
+};
 
 const getFromAddress = () => {
   const sender =
+    process.env.SMTP_FROM?.trim() ||
     process.env.EMAIL_FROM?.trim() ||
-    process.env.EMAIL_USER?.trim() ||
+    getSmtpConfig().user ||
     'noreply@edufanor.com';
   return `"EduFanor" <${sender}>`;
 };
@@ -45,6 +75,13 @@ const logDevOtp = (email, otp) => {
   if (!canLogDevOtp()) return;
   console.warn(`[dev] Email delivery unavailable. Verification OTP for ${email}: ${otp}`);
 };
+
+// In development a missing SMTP setup must never block signup, so the OTP is
+// printed to the console automatically. When SMTP *is* configured, the console
+// fallback stays opt-in via DEV_OTP_LOG so real delivery problems remain visible.
+const canFallBackToDevOtp = () =>
+  process.env.NODE_ENV !== 'production' &&
+  (!isEmailConfigured() || process.env.DEV_OTP_LOG === 'true');
 
 const recordFailedOtpAttempt = async (email) => {
   if (!email) return;
@@ -182,8 +219,13 @@ const registerUser = async (req, res) => {
     try {
       await sendEmailVerificationEmail(user.email, otp);
     } catch (emailError) {
-      console.error('Registration email failed:', emailError.message);
-      if (!canLogDevOtp()) {
+      console.error(
+        `Registration email failed (${emailError.code || 'EMAIL_ERROR'}): ${emailError.message}`
+      );
+      if (!canFallBackToDevOtp()) {
+        console.error(
+          'Check SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS (or EMAIL_HOST/EMAIL_PORT/EMAIL_USER/EMAIL_PASS) and EMAIL_FROM in server/.env.'
+        );
         await User.deleteOne({ _id: user._id });
         return res.status(503).json({
           message:
@@ -192,7 +234,9 @@ const registerUser = async (req, res) => {
         });
       }
       emailDelivered = false;
-      logDevOtp(cleanEmail, otp);
+      // logDevOtp only prints when DEV_OTP_LOG=true; the automatic fallback for
+      // an unconfigured SMTP setup must print the code regardless.
+      console.warn(`[dev] Email delivery unavailable. Verification OTP for ${cleanEmail}: ${otp}`);
     }
 
     // Return pending registration response - do NOT create active account yet
@@ -213,7 +257,7 @@ const registerUser = async (req, res) => {
 // @desc    Send email verification email
 // @access  Private
 const sendEmailVerificationEmail = async (email, otp) => {
-  await transporter.sendMail({
+  await sendMail({
     from: getFromAddress(),
     to: email,
     subject: 'EduFanor - Email Verification',
@@ -373,7 +417,7 @@ const sendPasswordResetEmail = async (email, resetToken) => {
   const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
   const resetUrl = `${frontendUrl}/reset-password/${resetToken}`;
 
-  await transporter.sendMail({
+  await sendMail({
     from: getFromAddress(),
     to: email,
     subject: 'EduFanor - Password Reset Request',
@@ -779,7 +823,7 @@ const requestOtp = async (req, res) => {
 // @desc    Send OTP email
 // @access  Private
 const sendOtpEmail = async (email, otp) => {
-  await transporter.sendMail({
+  await sendMail({
     from: getFromAddress(),
     to: email,
     subject: 'EduFanor - Password Recovery OTP',

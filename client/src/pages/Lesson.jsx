@@ -14,7 +14,6 @@ import {
   Sparkles,
   Lock,
   Lightbulb,
-  Loader2,
   RefreshCw
 } from '../components/icons';
 import Toast from '../components/Toast';
@@ -996,16 +995,8 @@ export default function Lesson() {
                           disabled={quizSubmitting || !allFetchedAnswered}
                           className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs font-bold text-on-primary transition-all disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                          {quizSubmitting ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Sparkles className="h-4 w-4" />
-                          )}
-                          <span>
-                            {quizSubmitting
-                              ? t('achievement.quizSubmitting')
-                              : t('achievement.quizSubmit')}
-                          </span>
+                          <Sparkles className="h-4 w-4" />
+                          <span>{t('achievement.quizSubmit')}</span>
                         </button>
                       </div>
                     </div>

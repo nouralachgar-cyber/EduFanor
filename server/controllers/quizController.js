@@ -22,12 +22,20 @@ const getPublicQuizzes = async (req, res) => {
     if (req.query.lesson) filter.lesson = req.query.lesson;
 
     const quizzes = await Quiz.find(filter)
-      .populate({ path: 'lesson', select: 'title course published', populate: { path: 'course', select: 'title slug published' } })
+      .populate({ path: 'lesson', select: 'title course published order', populate: { path: 'course', select: 'title slug published order' } })
       .lean();
 
-    const visible = quizzes.filter(
-      (quiz) => quiz.lesson && quiz.lesson.published && quiz.lesson.course && quiz.lesson.course.published
-    );
+    // Every published quiz is listed, whether it was created from the quizzes
+    // admin or from inside a lesson editor (both store a Quiz with a lesson).
+    const visible = quizzes
+      .filter(
+        (quiz) => quiz.lesson && quiz.lesson.published && quiz.lesson.course && quiz.lesson.course.published
+      )
+      .sort(
+        (a, b) =>
+          (a.lesson.course.order ?? 0) - (b.lesson.course.order ?? 0) ||
+          (a.lesson.order ?? 0) - (b.lesson.order ?? 0)
+      );
 
     return res.json({ quizzes: visible.map(hideCorrectAnswers) });
   } catch (error) {

@@ -199,12 +199,18 @@ export default function EmailVerification() {
                 {Array.from({ length: 6 }, (_, i) => (
                   <input
                     key={i}
-                    ref={inputs && inputs.current ? inputs.current[i] : null}
-                    type="number"
-                    maxLength="1"
+                    ref={(element) => {
+                      if (!inputs.current) inputs.current = [];
+                      inputs.current[i] = element;
+                    }}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="one-time-code"
+                    maxLength={1}
                     value={otpParts[i]}
                     onChange={(e) => {
-                      const value = e.target.value.replace(/[^0-9]/g, '');
+                      const value = e.target.value.replace(/[^0-9]/g, '').slice(0, 1);
                       setOtpParts(prev => {
                         const parts = [...prev];
                         parts[i] = value;
@@ -216,9 +222,7 @@ export default function EmailVerification() {
                       }
                     }}
                     onKeyDown={(e) => handleKeyDown(e, i)}
-                    inputMode="numeric"
                     className={styles['otp-input']}
-                    defaultValue=""
                     autoCapitalize="off"
                   />
                 ))}

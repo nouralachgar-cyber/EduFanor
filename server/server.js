@@ -15,12 +15,13 @@ if (missingEnvVars.length > 0) {
   process.exit(1);
 }
 
-const emailEnvConfigured = ['EMAIL_USER', 'EMAIL_PASS'].every((key) =>
-  Boolean(process.env[key]?.trim())
-);
+const emailEnvConfigured =
+  Boolean((process.env.SMTP_USER || process.env.EMAIL_USER)?.trim()) &&
+  Boolean(process.env.SMTP_PASS || process.env.EMAIL_PASS);
 if (!emailEnvConfigured) {
   console.warn(
-    'Email delivery is not fully configured (EMAIL_USER / EMAIL_PASS). Registration and password-reset emails will fail.'
+    'Email delivery is not configured (SMTP_USER/SMTP_PASS or EMAIL_USER/EMAIL_PASS). ' +
+      'In development verification codes are printed to the server console; in production registration and password-reset emails will fail.'
   );
 }
 

@@ -1,5 +1,8 @@
 const configuredApiBase =
-  import.meta.env.vite_api_url?.trim() || import.meta.env.VITE_API_URL?.trim();
+  import.meta.env.vite_api_url?.trim() ||
+  import.meta.env.VITE_API_URL?.trim() ||
+  import.meta.env.vite_backend_url?.trim() ||
+  import.meta.env.VITE_BACKEND_URL?.trim();
 const isDev = import.meta.env.DEV;
 
 // The local backend listens on port 5000. Deriving the host from the page keeps
@@ -35,10 +38,42 @@ const API_BASE = (() => {
   return PRODUCTION_API_BASE;
 })();
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '::1', '[::1]']);
+
+const isLoopbackHost = (hostname) => LOOPBACK_HOSTS.has(String(hostname || '').toLowerCase());
+
+const apiOrigin = (() => {
+  try {
+    return new URL(API_BASE).origin;
+  } catch {
+    return '';
+  }
+})();
+
 export function resolveAssetUrl(url) {
-  if (typeof url !== 'string' || !url.startsWith('/uploads/')) return url || '';
-  if (!API_BASE) return url;
-  return new URL(url, API_BASE).toString();
+  if (typeof url !== 'string') return '';
+  const value = url.trim();
+  if (!value) return '';
+
+  // Uploaded media is stored relative to the backend that serves the API.
+  if (value.startsWith('/uploads/')) {
+    return apiOrigin ? `${apiOrigin}${value}` : value;
+  }
+
+  // Absolute URLs saved from a local environment must never be requested by
+  // a deployed page (mixed content / blocked loopback requests). Point them
+  // at the configured backend origin instead.
+  try {
+    const parsed = new URL(value, window.location.origin);
+    const isAbsolute = /^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('//');
+    if (isAbsolute && isLoopbackHost(parsed.hostname) && apiOrigin && !isLocalApiUrl(API_BASE)) {
+      return `${apiOrigin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    /* Not a URL: return it unchanged. */
+  }
+
+  return value;
 }
 
 export class ApiError extends Error {
