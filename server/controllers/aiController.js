@@ -96,7 +96,13 @@ async function chat(req, res) {
   try {
     const message = requireString(req.body?.message, 'message', { min: 2, max: 4000 });
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
-    const data = await features.runAssistantChat({ history, message, language: lang });
+    const lessonId = isValidObjectIdLike(req.body?.lessonId) ? req.body.lessonId : null;
+    const data = await features.runAssistantChat({
+      history,
+      message,
+      language: req.body?.language || req.user?.language || req.i18nLang,
+      lessonId,
+    });
     return res.json(data);
   } catch (error) {
     return send(error, lang, res);

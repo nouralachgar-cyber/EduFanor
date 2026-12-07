@@ -21,8 +21,8 @@ async function aiPost(path, body) {
 export const aiApi = {
   health: () => apiRequest('/ai/health', { auth: true }),
 
-  chat: ({ message, history = [], language }) =>
-    aiPost('/ai/chat', { message, history, language }),
+  chat: ({ message, history = [], language, lessonId }) =>
+    aiPost('/ai/chat', { message, history, language, lessonId }),
 
   explainLesson: ({ lessonId, inline, language, depth }) =>
     aiPost('/ai/explain-lesson', { lessonId, inline, language, depth }),
